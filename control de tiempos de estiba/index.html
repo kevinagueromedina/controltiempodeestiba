@@ -1,0 +1,2438 @@
+<!DOCTYPE html>
+<html lang="es" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Control de Tiempos de Estiba - Despacho</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            slate: {
+              850: '#151e32',
+              925: '#0b1120',
+              950: '#060a14',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    /* Evitar zoom accidental en inputs móviles */
+    input, select, textarea {
+      font-size: 16px !important;
+    }
+    /* Animación sutil de pulso para estado activo */
+    @keyframes pulse-border {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.45; }
+    }
+    .animate-pulse-fast {
+      animation: pulse-border 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+    }
+    /* Custom scrollbar limpio */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+  <!-- BARRA SUPERIOR FIJA -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 shadow-lg">
+    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-md shadow-blue-950/50 border border-blue-400/20 shrink-0">
+          <!-- Icono Arándano / Cadena de Frío -->
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white leading-tight">Control de Estiba</h1>
+          <p class="text-[11px] sm:text-xs text-slate-400 font-medium">Despacho Exportación Arándano</p>
+        </div>
+      </div>
+
+      <!-- Navegación rápida entre Despacho Actual e Historial -->
+      <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
+        <button id="nav-active-btn" onclick="switchTab('active')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow">
+          Operación
+        </button>
+        <button id="nav-history-btn" onclick="switchTab('history')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+          <span>Historial</span>
+          <span id="history-badge" class="bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded-md text-[11px] font-mono">0</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- NOTIFICACIÓN TOAST FLOTANTE -->
+  <div id="toast-container" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none transition-all duration-300 opacity-0 translate-y-4 w-[92%] max-w-md">
+    <div id="toast-box" class="bg-slate-800 border border-slate-700 text-white px-4 py-3 rounded-2xl shadow-2xl flex items-center gap-3">
+      <span id="toast-icon" class="text-lg">✅</span>
+      <p id="toast-msg" class="text-sm font-semibold leading-snug"></p>
+    </div>
+  </div>
+
+  <!-- CONTENEDOR PRINCIPAL -->
+  <main class="flex-1 w-full max-w-3xl mx-auto px-4 py-5 pb-24">
+
+    <!-- ========================================================= -->
+    <!-- VISTA 1: OPERACIÓN (CONFIGURACIÓN / EN CURSO / RESUMEN)   -->
+    <!-- ========================================================= -->
+    <div id="view-active">
+
+      <!-- ESTADO A: FORMULARIO DE CONFIGURACIÓN INICIAL -->
+      <section id="panel-setup" class="space-y-5">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-lg font-bold text-white">Nuevo Despacho de Contenedor</h2>
+            <p class="text-xs text-slate-400">Configura los parámetros antes de abrir puertas</p>
+          </div>
+          <button type="button" onclick="loadDemoData()" class="text-xs font-semibold text-blue-400 hover:text-blue-300 bg-blue-950/50 hover:bg-blue-900/50 border border-blue-800/60 px-3 py-1.5 rounded-xl transition active:scale-95">
+            ⚡ Cargar Demo
+          </button>
+        </div>
+
+        <!-- Tarjeta 1: Identificación del Contenedor -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+          <div class="flex items-center gap-2 border-b border-slate-800 pb-2.5">
+            <span class="w-6 h-6 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center text-xs font-extrabold">1</span>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Identificación y Carga</h3>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <div>
+              <label for="input-container" class="block text-xs font-semibold text-slate-300 mb-1.5">N° Contenedor *</label>
+              <input id="input-container" type="text" placeholder="Ej. MNBU1234567" uppercase
+                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold uppercase placeholder:text-slate-600 outline-none transition" />
+            </div>
+            <div>
+              <label for="input-qara" class="block text-xs font-semibold text-slate-300 mb-1.5">QARA (N° Despacho)</label>
+              <input id="input-qara" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ej. 2045"
+                oninput="this.value = this.value.replace(/\D/g, '')"
+                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold placeholder:text-slate-600 outline-none transition" />
+            </div>
+            <div>
+              <label for="input-pallets" class="block text-xs font-semibold text-slate-300 mb-1.5">Pallets Objetivo</label>
+              <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl overflow-hidden">
+                <button type="button" onclick="adjustPallets(-1)" class="px-3.5 py-3 text-slate-300 hover:bg-slate-800 font-bold text-lg active:bg-slate-700">−</button>
+                <input id="input-pallets" type="number" value="20" min="1" max="40"
+                  class="w-full bg-transparent text-center text-white font-mono font-bold outline-none" />
+                <button type="button" onclick="adjustPallets(1)" class="px-3.5 py-3 text-slate-300 hover:bg-slate-800 font-bold text-lg active:bg-slate-700">+</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 2: Equipo de Carga y Protocolo de Frío -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-5 shadow-lg">
+          <div class="flex items-center gap-2 border-b border-slate-800 pb-2.5">
+            <span class="w-6 h-6 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center text-xs font-extrabold">2</span>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Equipo y Protocolo de Frío</h3>
+          </div>
+
+          <!-- Equipo de carga -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-2">Equipo Utilizado en Rampa</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="btn-equip-montacargas" onclick="selectEquipment('Montacargas')"
+                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-blue-500 bg-blue-950/40 text-white shadow-md">
+                <div class="flex items-center justify-between">
+                  <span class="text-xl">🚜</span>
+                  <span id="check-equip-montacargas" class="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">✓</span>
+                </div>
+                <span class="font-bold text-sm sm:text-base mt-1">Montacargas</span>
+                <span class="text-[11px] text-slate-400">Carga mecanizada rápida</span>
+              </button>
+
+              <button type="button" id="btn-equip-stocka" onclick="selectEquipment('Stocka')"
+                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700">
+                <div class="flex items-center justify-between">
+                  <span class="text-xl">🛞</span>
+                  <span id="check-equip-stocka" class="w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-bold">✓</span>
+                </div>
+                <span class="font-bold text-sm sm:text-base mt-1">Stocka (Transpaleta)</span>
+                <span class="text-[11px] text-slate-500">Estiba manual en contenedor</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Protocolo de sensor / SENASA -->
+          <div>
+            <label class="block text-xs font-semibold text-slate-300 mb-2">Protocolo de Tratamiento de Frío (Sensores)</label>
+            <div class="grid grid-cols-2 gap-3">
+              <button type="button" id="btn-sensor-no" onclick="selectSensorProtocol(false)"
+                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-emerald-500 bg-emerald-950/30 text-white shadow-md">
+                <div class="flex items-center justify-between">
+                  <span class="text-xl">❄️</span>
+                  <span id="check-sensor-no" class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs font-extrabold">✓</span>
+                </div>
+                <span class="font-bold text-sm sm:text-base mt-1">Sin Sensor</span>
+                <span class="text-[11px] text-slate-400">Despacho estándar directo</span>
+              </button>
+
+              <button type="button" id="btn-sensor-yes" onclick="selectSensorProtocol(true)"
+                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700">
+                <div class="flex items-center justify-between">
+                  <span class="text-xl">🌡️</span>
+                  <span id="check-sensor-yes" class="w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-extrabold">✓</span>
+                </div>
+                <span class="font-bold text-sm sm:text-base mt-1">Con Sensor (SENASA)</span>
+                <span class="text-[11px] text-slate-500">Incluye tiempo de sondas</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tarjeta 3: Personal Asignado -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-4 shadow-lg">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2.5">
+            <div class="flex items-center gap-2">
+              <span class="w-6 h-6 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center text-xs font-extrabold">3</span>
+              <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Personal Asignado</h3>
+            </div>
+            <button type="button" id="btn-add-operator" onclick="addOperatorField()"
+              class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-400 px-3 py-1.5 rounded-xl border border-slate-700 transition active:scale-95">
+              + Agregar personal (1/3)
+            </button>
+          </div>
+
+          <!-- Lista dinámica de Operadores (1 a 3) -->
+          <div id="operators-list" class="space-y-2.5">
+            <!-- Renderizado por JS -->
+          </div>
+          <datalist id="saved-operators-datalist"></datalist>
+
+          <!-- Campo Inspector SENASA (Visible solo cuando Con Sensor está activo) -->
+          <div id="senasa-inspector-wrapper" class="hidden pt-2 border-t border-slate-800/80">
+            <label for="input-senasa-inspector" class="block text-xs font-bold text-cyan-400 mb-1.5 flex items-center gap-1.5">
+              <span>🛡️ Inspector de SENASA Asignado</span>
+            </label>
+            <input id="input-senasa-inspector" list="saved-senasa-datalist" type="text" placeholder="Nombre del inspector SENASA..."
+              class="w-full bg-slate-950 border border-cyan-800/70 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 rounded-xl px-3.5 py-3 text-white font-medium placeholder:text-slate-600 outline-none transition" />
+            <datalist id="saved-senasa-datalist"></datalist>
+          </div>
+        </div>
+
+        <!-- BOTÓN PRINCIPAL DE INICIO -->
+        <button type="button" onclick="startDispatch()"
+          class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/50 border border-emerald-400/30 flex items-center justify-center gap-3 transition transform active:scale-[0.98]">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+          </svg>
+          <span>INICIAR CARGA / APERTURA PUERTAS</span>
+        </button>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ESTADO B: PANEL DE CONTROL EN TIEMPO REAL (EN CURSO)      -->
+      <!-- ========================================================= -->
+      <section id="panel-live" class="hidden space-y-4">
+
+        <!-- Cabecera de Estado del Contenedor en Curso -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-3.5 sm:p-4 flex flex-wrap items-center justify-between gap-2 shadow-md">
+          <div>
+            <div class="flex items-center gap-2">
+              <span id="live-container-code" class="font-mono font-extrabold text-lg sm:text-xl text-white tracking-tight">MNBU0000000</span>
+              <span id="live-qara-badge" class="bg-slate-800 text-slate-300 font-mono text-xs font-bold px-2 py-0.5 rounded-lg border border-slate-700">QARA: ---</span>
+            </div>
+            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1">
+              <span id="live-equip-badge" class="font-semibold text-blue-400">🚜 Montacargas</span>
+              <span>•</span>
+              <span id="live-pallets-badge">20 Pallets</span>
+              <span>•</span>
+              <span id="live-sensor-badge" class="font-semibold text-emerald-400">Sin Sensor</span>
+            </div>
+          </div>
+
+          <!-- Estado actual dinámico -->
+          <div id="live-status-pill" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center gap-2">
+            <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-fast"></span>
+            <span id="live-status-text" class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">ESTIBA ACTIVA</span>
+          </div>
+        </div>
+
+        <!-- 1. CRONÓMETRO PRINCIPAL: TIEMPO TOTAL GENERAL -->
+        <div class="bg-gradient-to-b from-slate-900 to-slate-925 border border-slate-800 rounded-2xl p-4 sm:p-5 text-center shadow-xl relative overflow-hidden">
+          <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
+            <span class="font-bold uppercase tracking-wider text-slate-300">⏱️ Tiempo Total General (Puerta Abierta)</span>
+            <span class="font-mono bg-slate-800/80 px-2 py-0.5 rounded-md text-slate-300">Inicio: <strong id="live-start-clock" class="text-white">--:--:--</strong></span>
+          </div>
+          <div id="timer-total" class="font-mono font-extrabold text-4xl sm:text-5xl text-white tabular-nums tracking-tight my-1">
+            00:00:00
+          </div>
+          <p class="text-[11px] text-slate-400">Corre de forma continua hasta el cierre final de puertas</p>
+        </div>
+
+        <!-- 2, 3 y 4. TARJETAS DE TIEMPOS PARCIALES -->
+        <div id="subtimers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Cronómetro 2: Estiba Neta -->
+          <div id="card-timer-estiba" class="bg-slate-900 border-2 border-emerald-500/60 rounded-2xl p-4 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">📦 Tiempo Neto Estiba</span>
+              <span id="badge-estiba-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300">Corriendo</span>
+            </div>
+            <div id="timer-estiba" class="font-mono font-extrabold text-3xl text-emerald-300 tabular-nums my-1">
+              00:00:00
+            </div>
+            <p class="text-[11px] text-slate-400 truncate" id="live-operators-summary">Personal: ---</p>
+          </div>
+
+          <!-- Cronómetro 3: Intervención SENASA (Solo visible si Con Sensor) -->
+          <div id="card-timer-senasa" class="hidden bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">🌡️ Tiempo SENASA</span>
+              <span id="badge-senasa-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">En espera</span>
+            </div>
+            <div id="timer-senasa" class="font-mono font-extrabold text-3xl text-cyan-300 tabular-nums my-1">
+              00:00:00
+            </div>
+            <p class="text-[11px] text-slate-400 truncate" id="live-senasa-summary">Inspector: ---</p>
+          </div>
+
+          <!-- Cronómetro 4: Incidencias / Paradas -->
+          <div id="card-timer-incident" class="bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all sm:col-span-2">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="text-xs font-extrabold uppercase tracking-wider text-amber-400">⚠️ Tiempo en Incidencias / Paradas</span>
+                  <span id="badge-incident-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">0 eventos</span>
+                </div>
+                <div id="timer-incident" class="font-mono font-extrabold text-2xl sm:text-3xl text-amber-300 tabular-nums mt-1">
+                  00:00:00
+                </div>
+              </div>
+              <div class="text-right text-[11px] text-slate-400 max-w-[140px]">
+                Pausa automáticamente la estiba neta
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTONES DE ACCIÓN OPERATIVA EN RAMPA -->
+        <div class="space-y-3 pt-1">
+
+          <!-- Botón Acción SENASA (Solo si tiene sensor) -->
+          <div id="action-senasa-wrapper" class="hidden">
+            <button type="button" id="btn-toggle-senasa" onclick="toggleSenasa()"
+              class="w-full py-4 px-5 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900/90 border-2 border-cyan-500/70 text-cyan-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🌡️</span>
+                <div class="text-left">
+                  <div id="btn-senasa-title">INICIAR INTERVENCIÓN SENASA (Sensores)</div>
+                  <div id="btn-senasa-sub" class="text-xs font-normal text-cyan-300/80">Pausa la estiba mientras colocan sondas</div>
+                </div>
+              </div>
+              <span class="bg-cyan-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Activar</span>
+            </button>
+          </div>
+
+          <!-- Botón Acción INCIDENCIA -->
+          <button type="button" id="btn-toggle-incident" onclick="handleIncidentButton()"
+            class="w-full py-4 px-5 rounded-2xl bg-amber-950/70 hover:bg-amber-900/80 border-2 border-amber-500/70 text-amber-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+            <div class="flex items-center gap-3">
+              <span class="text-2xl">⚠️</span>
+              <div class="text-left">
+                <div id="btn-incident-title">REGISTRAR INCIDENCIA / PARADA</div>
+                <div id="btn-incident-sub" class="text-xs font-normal text-amber-300/80">Falla equipo, pallet dañado, espera fruta, etc.</div>
+              </div>
+            </div>
+            <span id="btn-incident-pill" class="bg-amber-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Pausar</span>
+          </button>
+
+        </div>
+
+        <!-- BITÁCORA EN VIVO (LÍNEA DE TIEMPO) -->
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
+              <span>📋 Bitácora en Vivo del Contenedor</span>
+            </h3>
+            <span id="log-count" class="text-xs font-mono text-slate-400">0 hitos</span>
+          </div>
+
+          <div id="live-timeline" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
+            <!-- Eventos cronológicos -->
+          </div>
+        </div>
+
+        <!-- BOTÓN FINALIZAR DESPACHO -->
+        <div class="pt-2">
+          <button type="button" onclick="openConfirmCloseModal()"
+            class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-rose-950/50 border border-rose-400/30 flex items-center justify-center gap-3 transition active:scale-[0.98]">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+            </svg>
+            <span>FINALIZAR CARGA Y CERRAR PUERTAS</span>
+          </button>
+        </div>
+
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- ESTADO C: RESUMEN EJECUTIVO Y KPIs POST-CIERRE            -->
+      <!-- ========================================================= -->
+      <section id="panel-summary" class="hidden space-y-5">
+
+        <div class="bg-gradient-to-br from-slate-900 via-slate-900 to-blue-950/40 border border-slate-800 rounded-2xl p-5 shadow-xl space-y-4">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 text-[11px] font-extrabold uppercase tracking-wider px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 mb-1.5">
+                ✓ Despacho Cerrado
+              </span>
+              <h2 id="sum-container" class="text-2xl font-mono font-extrabold text-white tracking-tight">MNBU1234567</h2>
+              <p id="sum-meta" class="text-xs text-slate-400 mt-0.5">QARA: --- • 20 Pallets • Montacargas</p>
+            </div>
+            <div class="text-right text-xs text-slate-400 font-mono">
+              <div id="sum-date">--/--/----</div>
+              <div id="sum-hours" class="text-slate-300 font-bold mt-0.5">--:-- a --:--</div>
+            </div>
+          </div>
+
+          <!-- KPI Principal: Tiempo Total vs Estiba Neta -->
+          <div class="grid grid-cols-2 gap-3">
+            <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
+              <span class="text-[11px] font-bold uppercase text-slate-400 block">Tiempo Total General</span>
+              <span id="sum-total-time" class="font-mono font-extrabold text-xl sm:text-2xl text-white tabular-nums mt-1 block">00:00:00</span>
+              <span class="text-[11px] text-slate-500">Puerta abierta total</span>
+            </div>
+
+            <div class="bg-slate-950/90 border border-emerald-900/60 rounded-xl p-3.5">
+              <span class="text-[11px] font-bold uppercase text-emerald-400 block">Tiempo Neto Estiba</span>
+              <span id="sum-estiba-time" class="font-mono font-extrabold text-xl sm:text-2xl text-emerald-300 tabular-nums mt-1 block">00:00:00</span>
+              <span id="sum-estiba-pct" class="text-[11px] font-semibold text-emerald-400/90">0% eficiencia operativa</span>
+            </div>
+          </div>
+
+          <!-- KPIs Secundarios: Ritmo por Pallet, SENASA e Incidencias -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3">
+              <span class="text-[11px] font-semibold text-slate-400 block">Ritmo Promedio Estiba</span>
+              <span id="sum-pace" class="font-mono font-bold text-base text-blue-300 mt-0.5 block">0.00 min/pallet</span>
+            </div>
+
+            <div id="sum-senasa-card" class="bg-slate-950/70 border border-cyan-900/50 rounded-xl p-3">
+              <span class="text-[11px] font-semibold text-cyan-400 block">Retenido SENASA</span>
+              <span id="sum-senasa-time" class="font-mono font-bold text-base text-cyan-300 mt-0.5 block">00:00:00 (0%)</span>
+            </div>
+
+            <div class="bg-slate-950/70 border border-amber-900/50 rounded-xl p-3">
+              <span class="text-[11px] font-semibold text-amber-400 block">Tiempo Incidencias</span>
+              <span id="sum-incident-time" class="font-mono font-bold text-base text-amber-300 mt-0.5 block">00:00:00 (0%)</span>
+            </div>
+          </div>
+
+          <!-- Equipo Humano Participante -->
+          <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-xs">
+            <div class="flex flex-wrap justify-between gap-2">
+              <span class="text-slate-400 font-semibold">Personal de Estiba:</span>
+              <span id="sum-operators" class="text-white font-bold text-right">---</span>
+            </div>
+            <div id="sum-senasa-person-row" class="flex flex-wrap justify-between gap-2 pt-1 border-t border-slate-800/70">
+              <span class="text-cyan-400 font-semibold">Inspector SENASA:</span>
+              <span id="sum-senasa-inspector" class="text-cyan-200 font-bold text-right">---</span>
+            </div>
+          </div>
+
+          <!-- Detalle de Incidencias ocurridas -->
+          <div id="sum-incidents-detail-box" class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-2">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Detalle de Paradas e Intervenciones</h4>
+            <div id="sum-events-list" class="space-y-1.5 text-xs">
+              <!-- Lista de eventos -->
+            </div>
+          </div>
+        </div>
+
+        <!-- BOTONES DE EXPORTACIÓN RÁPIDA -->
+        <div class="space-y-3">
+          <button type="button" onclick="openPowerBIReportModal()"
+            class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl shadow-amber-950/40 border border-yellow-200/60 transition active:scale-[0.98]">
+            <svg class="w-6 h-6 text-slate-950 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M4 13h3v7H4v-7zm6-5h3v12h-3V8zm6-4h3v16h-3V4z"/>
+            </svg>
+            <span>DESCARGAR REPORTE IMAGEN (POWER BI)</span>
+          </button>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <button type="button" onclick="copyCurrentSummaryWhatsApp()"
+              class="py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-950/50 transition active:scale-[0.98]">
+              <span class="text-xl">📲</span>
+              <span>COPIAR TEXTO WHATSAPP</span>
+            </button>
+
+            <button type="button" onclick="exportHistoryCSV()"
+              class="py-4 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition active:scale-[0.98]">
+              <span class="text-xl">📊</span>
+              <span>DESCARGAR EXCEL (CSV)</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="button" onclick="resetForNewDispatch()"
+          class="w-full py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+          <span>+ INICIAR NUEVO CONTENEDOR</span>
+        </button>
+
+      </section>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- VISTA 2: HISTORIAL DE DESPACHOS DEL TURNO / DÍA           -->
+    <!-- ========================================================= -->
+    <div id="view-history" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-bold text-white">Historial de Contenedores</h2>
+          <p class="text-xs text-slate-400">Registros guardados localmente en este dispositivo</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="exportHistoryCSV()"
+            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition active:scale-95">
+            <span>📊 Exportar Excel (CSV)</span>
+          </button>
+        </div>
+      </div>
+
+      <div id="history-list" class="space-y-3">
+        <!-- Renderizado dinámico -->
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 1: REGISTRO DE INCIDENCIA / PARADA                  -->
+  <!-- ========================================================= -->
+  <div id="modal-incident" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border-t sm:border border-slate-700 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2">
+          <span class="text-xl">⚠️</span>
+          <div>
+            <h3 class="text-base font-extrabold text-white">Registrar Incidencia / Parada</h3>
+            <p class="text-xs text-amber-400">La estiba neta se pausará al iniciar la parada</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeIncidentModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div>
+        <label class="block text-xs font-bold text-slate-300 mb-2">Selecciona Motivo Frecuente:</label>
+        <div class="grid grid-cols-2 gap-2" id="incident-presets">
+          <button type="button" onclick="selectIncidentPreset(this, 'Falla de montacargas / stocka')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🚜 Falla de equipo</button>
+          <button type="button" onclick="selectIncidentPreset(this, 'Cambio / reparación de pallet')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🪵 Pallet dañado</button>
+          <button type="button" onclick="selectIncidentPreset(this, 'Espera de fruta / túnel frío')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🫐 Espera de fruta</button>
+          <button type="button" onclick="selectIncidentPreset(this, 'Revisión temperatura / condensación')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🌡️ Control temp / capuchón</button>
+          <button type="button" onclick="selectIncidentPreset(this, 'Espera documentación / precintos')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">📄 Documentos / precintos</button>
+          <button type="button" onclick="selectIncidentPreset(this, 'Otro motivo operativo')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">📝 Otro motivo</button>
+        </div>
+      </div>
+
+      <div>
+        <label for="input-incident-detail" class="block text-xs font-bold text-slate-300 mb-1.5">Detalle / Observación (¿Qué pasó?):</label>
+        <input id="input-incident-detail" type="text" placeholder="Ej. Cambio de batería montacargas / pallet 12..."
+          class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white text-sm placeholder:text-slate-600 outline-none" />
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button type="button" onclick="closeIncidentModal()" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
+          Cancelar
+        </button>
+        <button type="button" onclick="confirmStartIncident()" class="py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-sm shadow-lg">
+          INICIAR PARADA
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 2: CONFIRMACIÓN DE CIERRE DE CONTENEDOR             -->
+  <!-- ========================================================= -->
+  <div id="modal-confirm-close" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center gap-3">
+        <div class="w-12 h-12 rounded-2xl bg-rose-500/20 text-rose-400 flex items-center justify-center text-2xl shrink-0">🔒</div>
+        <div>
+          <h3 class="text-base font-extrabold text-white">¿Finalizar Carga y Cerrar Puertas?</h3>
+          <p class="text-xs text-slate-400 mt-0.5">Se detendrán todos los relojes y se calcularán los indicadores finales del contenedor.</p>
+        </div>
+      </div>
+
+      <div id="close-warning-active-sub" class="hidden bg-amber-950/60 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200">
+        ⚠️ Tienes una pausa/intervención activa en este momento; al confirmar se cerrará automáticamente con la hora actual.
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button type="button" onclick="closeConfirmCloseModal()" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
+          Seguir Cargando
+        </button>
+        <button type="button" onclick="finalizeDispatch()" class="py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow-lg">
+          Sí, Cerrar Carga
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 3: CONFIRMACIÓN ELIMINAR REGISTRO DEL HISTORIAL     -->
+  <!-- ========================================================= -->
+  <div id="modal-delete-history" class="fixed inset-0 z-50 hidden bg-slate-950/85 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full max-w-sm rounded-3xl p-5 space-y-4 shadow-2xl">
+      <h3 class="text-base font-extrabold text-white">¿Eliminar este registro?</h3>
+      <p class="text-xs text-slate-400">Esta acción borrará permanentemente el despacho del historial local.</p>
+      <div class="grid grid-cols-2 gap-3 pt-1">
+        <button type="button" onclick="closeDeleteModal()" class="py-3 rounded-xl bg-slate-800 text-slate-300 font-bold text-sm">Cancelar</button>
+        <button type="button" id="btn-confirm-delete-record" class="py-3 rounded-xl bg-rose-600 text-white font-extrabold text-sm">Eliminar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL 4: VISTA PREVIA REPORTE IMAGEN (ESTILO POWER BI)    -->
+  <!-- ========================================================= -->
+  <div id="modal-powerbi-preview" class="fixed inset-0 z-50 hidden bg-slate-950/90 backdrop-blur-md flex flex-col justify-between p-3 sm:p-5 overflow-y-auto">
+    <div class="max-w-2xl w-full mx-auto bg-slate-900 border border-slate-700 rounded-3xl p-4 sm:p-5 space-y-4 shadow-2xl my-auto">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
+              <path d="M4 13h3v7H4v-7zm6-5h3v12h-3V8zm6-4h3v16h-3V4z"/>
+            </svg>
+          </div>
+          <div>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">Reporte Ejecutivo Power BI (PNG)</h3>
+            <p class="text-[11px] text-slate-400">Alta resolución lista para enviar por WhatsApp o gerencia</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePowerBIModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold transition">✕</button>
+      </div>
+
+      <!-- Contenedor de vista previa de la imagen generada -->
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2 flex items-center justify-center max-h-[60vh] overflow-auto">
+        <img id="powerbi-preview-img" alt="Vista previa reporte Power BI" class="w-full max-w-md h-auto rounded-xl shadow-lg border border-slate-800" />
+      </div>
+
+      <!-- Canvas oculto de alta resolución 1080x1350 -->
+      <canvas id="powerbi-canvas" width="1080" height="1350" class="hidden"></canvas>
+
+      <!-- Botones de acción: Descargar PNG y Compartir directamente -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+        <button type="button" onclick="downloadPowerBIImage()"
+          class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+          <span class="text-lg">⬇️</span>
+          <span>DESCARGAR PNG</span>
+        </button>
+
+        <button type="button" onclick="sharePowerBIImage()"
+          class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+          <span class="text-lg">📤</span>
+          <span>COMPARTIR POR WHATSAPP</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- LÓGICA DE LA APLICACIÓN                                   -->
+  <!-- ========================================================= -->
+  <script>
+    // Claves de almacenamiento en localStorage
+    const STORAGE_KEYS = {
+      ACTIVE_SESSION: 'qali_estiba_active_v1',
+      HISTORY: 'qali_estiba_history_v1',
+      SAVED_OPERATORS: 'qali_estiba_operators_v1',
+      SAVED_INSPECTORS: 'qali_estiba_inspectors_v1'
+    };
+
+    // Estado del formulario de configuración
+    let setupState = {
+      equipment: 'Montacargas',
+      hasSensor: false,
+      operators: ['']
+    };
+
+    // Estado de la sesión activa (se persiste en localStorage)
+    // phase: 'ESTIBA' | 'SENASA' | 'INCIDENT' | 'CLOSED'
+    let activeSession = null;
+    let lastClosedReport = null;
+    let timerInterval = null;
+    let selectedIncidentReason = '';
+    let recordToDeleteId = null;
+
+    // ---------------------------------------------------------
+    // INICIALIZACIÓN AL CARGAR LA PÁGINA
+    // ---------------------------------------------------------
+    window.onload = function () {
+      renderOperatorInputs();
+      loadAutocompleteLists();
+      updateHistoryBadge();
+
+      // Recuperar sesión activa si el usuario recargó o bloqueó el celular
+      const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+      if (savedActive) {
+        try {
+          activeSession = JSON.parse(savedActive);
+          if (activeSession && activeSession.status === 'RUNNING') {
+            enterLiveMode();
+            showToast('Despacho en curso recuperado automáticamente', '🔄');
+            return;
+          }
+        } catch (e) {
+          console.error('Error recuperando sesión:', e);
+        }
+      }
+    };
+
+    // ---------------------------------------------------------
+    // UTILIDADES DE FORMATO DE TIEMPO Y FECHA
+    // ---------------------------------------------------------
+    function formatDuration(ms) {
+      if (!ms || ms < 0) ms = 0;
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      return [
+        String(hours).padStart(2, '0'),
+        String(minutes).padStart(2, '0'),
+        String(seconds).padStart(2, '0')
+      ].join(':');
+    }
+
+    function formatDurationHuman(ms) {
+      if (!ms || ms < 0) ms = 0;
+      const totalSeconds = Math.floor(ms / 1000);
+      const hours = Math.floor(totalSeconds / 3600);
+      const minutes = Math.floor((totalSeconds % 3600) / 60);
+      const seconds = totalSeconds % 60;
+      if (hours > 0) return `${hours}h ${minutes}m ${seconds}s`;
+      return `${minutes}m ${seconds}s`;
+    }
+
+    function formatClockTime(timestamp) {
+      const d = new Date(timestamp);
+      return d.toLocaleTimeString('es-PE', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    }
+
+    function formatDateShort(timestamp) {
+      const d = new Date(timestamp);
+      return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    }
+
+    // Notificación Toast no intrusiva (reemplaza alert())
+    let toastTimeout = null;
+    function showToast(message, icon = '✅') {
+      const container = document.getElementById('toast-container');
+      const msgEl = document.getElementById('toast-msg');
+      const iconEl = document.getElementById('toast-icon');
+      msgEl.textContent = message;
+      iconEl.textContent = icon;
+
+      container.classList.remove('opacity-0', 'translate-y-4');
+      container.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimeout) clearTimeout(toastTimeout);
+      toastTimeout = setTimeout(() => {
+        container.classList.remove('opacity-100', 'translate-y-0');
+        container.classList.add('opacity-0', 'translate-y-4');
+      }, 3000);
+    }
+
+    // ---------------------------------------------------------
+    // NAVEGACIÓN ENTRE PESTAÑAS (OPERACIÓN VS HISTORIAL)
+    // ---------------------------------------------------------
+    function switchTab(tab) {
+      const viewActive = document.getElementById('view-active');
+      const viewHistory = document.getElementById('view-history');
+      const btnActive = document.getElementById('nav-active-btn');
+      const btnHistory = document.getElementById('nav-history-btn');
+
+      if (tab === 'active') {
+        viewActive.classList.remove('hidden');
+        viewHistory.classList.add('hidden');
+        btnActive.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow';
+        btnHistory.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5';
+      } else {
+        viewActive.classList.add('hidden');
+        viewHistory.classList.remove('hidden');
+        btnHistory.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow flex items-center gap-1.5';
+        btnActive.className = 'px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white';
+        renderHistoryList();
+      }
+    }
+
+    // ---------------------------------------------------------
+    // MÓDULO 1: CONFIGURACIÓN DEL DESPACHO
+    // ---------------------------------------------------------
+    function adjustPallets(delta) {
+      const input = document.getElementById('input-pallets');
+      let val = parseInt(input.value || '20', 10) + delta;
+      if (val < 1) val = 1;
+      if (val > 40) val = 40;
+      input.value = val;
+    }
+
+    function selectEquipment(type) {
+      setupState.equipment = type;
+      const btnMonta = document.getElementById('btn-equip-montacargas');
+      const btnStocka = document.getElementById('btn-equip-stocka');
+      const chkMonta = document.getElementById('check-equip-montacargas');
+      const chkStocka = document.getElementById('check-equip-stocka');
+
+      if (type === 'Montacargas') {
+        btnMonta.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-blue-500 bg-blue-950/40 text-white shadow-md';
+        chkMonta.className = 'w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold';
+        btnStocka.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700';
+        chkStocka.className = 'w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-bold';
+      } else {
+        btnStocka.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-blue-500 bg-blue-950/40 text-white shadow-md';
+        chkStocka.className = 'w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold';
+        btnMonta.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700';
+        chkMonta.className = 'w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-bold';
+      }
+    }
+
+    function selectSensorProtocol(hasSensor) {
+      setupState.hasSensor = hasSensor;
+      const btnNo = document.getElementById('btn-sensor-no');
+      const btnYes = document.getElementById('btn-sensor-yes');
+      const chkNo = document.getElementById('check-sensor-no');
+      const chkYes = document.getElementById('check-sensor-yes');
+      const inspectorWrapper = document.getElementById('senasa-inspector-wrapper');
+
+      if (!hasSensor) {
+        btnNo.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-emerald-500 bg-emerald-950/30 text-white shadow-md';
+        chkNo.className = 'w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs font-extrabold';
+        btnYes.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700';
+        chkYes.className = 'w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-extrabold';
+        inspectorWrapper.classList.add('hidden');
+      } else {
+        btnYes.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-cyan-500 bg-cyan-950/30 text-white shadow-md';
+        chkYes.className = 'w-5 h-5 rounded-full bg-cyan-500 text-slate-950 flex items-center justify-center text-xs font-extrabold';
+        btnNo.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700';
+        chkNo.className = 'w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-extrabold';
+        inspectorWrapper.classList.remove('hidden');
+      }
+    }
+
+    function renderOperatorInputs() {
+      const container = document.getElementById('operators-list');
+      const addBtn = document.getElementById('btn-add-operator');
+      container.innerHTML = '';
+
+      setupState.operators.forEach((val, idx) => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2';
+        row.innerHTML = `
+          <div class="flex-1">
+            <input type="text"
+              value="${val.replace(/"/g, '&quot;')}"
+              oninput="updateOperatorValue(${idx}, this.value)"
+              list="saved-operators-datalist"
+              placeholder="Operador / Estibador #${idx + 1}..."
+              class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-2.5 text-white text-sm font-medium placeholder:text-slate-600 outline-none transition" />
+          </div>
+          ${setupState.operators.length > 1 ? `
+            <button type="button" onclick="removeOperatorField(${idx})" class="p-2.5 rounded-xl bg-slate-950 border border-slate-800 text-slate-400 hover:text-rose-400 hover:border-rose-800 transition" title="Quitar">
+              ✕
+            </button>
+          ` : ''}
+        `;
+        container.appendChild(row);
+      });
+
+      addBtn.textContent = `+ Agregar personal (${setupState.operators.length}/3)`;
+      if (setupState.operators.length >= 3) {
+        addBtn.disabled = true;
+        addBtn.classList.add('opacity-40', 'cursor-not-allowed');
+      } else {
+        addBtn.disabled = false;
+        addBtn.classList.remove('opacity-40', 'cursor-not-allowed');
+      }
+    }
+
+    function updateOperatorValue(index, value) {
+      setupState.operators[index] = value;
+    }
+
+    function addOperatorField() {
+      if (setupState.operators.length < 3) {
+        setupState.operators.push('');
+        renderOperatorInputs();
+      }
+    }
+
+    function removeOperatorField(index) {
+      if (setupState.operators.length > 1) {
+        setupState.operators.splice(index, 1);
+        renderOperatorInputs();
+      }
+    }
+
+    // Guardar nombres frecuentes para autocompletado en siguientes turnos
+    function saveFrequentNames(operators, inspector) {
+      try {
+        let savedOps = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_OPERATORS) || '[]');
+        operators.forEach(name => {
+          const clean = name.trim();
+          if (clean && !savedOps.includes(clean)) savedOps.unshift(clean);
+        });
+        localStorage.setItem(STORAGE_KEYS.SAVED_OPERATORS, JSON.stringify(savedOps.slice(0, 25)));
+
+        if (inspector && inspector.trim()) {
+          let savedIns = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_INSPECTORS) || '[]');
+          const cleanIns = inspector.trim();
+          if (!savedIns.includes(cleanIns)) savedIns.unshift(cleanIns);
+          localStorage.setItem(STORAGE_KEYS.SAVED_INSPECTORS, JSON.stringify(savedIns.slice(0, 20)));
+        }
+        loadAutocompleteLists();
+      } catch (e) {}
+    }
+
+    function loadAutocompleteLists() {
+      try {
+        const savedOps = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_OPERATORS) || '[]');
+        const opList = document.getElementById('saved-operators-datalist');
+        opList.innerHTML = savedOps.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+
+        const savedIns = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_INSPECTORS) || '[]');
+        const insList = document.getElementById('saved-senasa-datalist');
+        insList.innerHTML = savedIns.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+      } catch (e) {}
+    }
+
+    // ---------------------------------------------------------
+    // INICIAR DESPACHO (TRANSICIÓN A MÓDULO 2)
+    // ---------------------------------------------------------
+    function startDispatch() {
+      const containerInput = document.getElementById('input-container').value.trim().toUpperCase();
+      const qaraInput = document.getElementById('input-qara').value.replace(/\D/g, '').trim();
+      const palletsCount = parseInt(document.getElementById('input-pallets').value || '20', 10);
+      const inspectorInput = document.getElementById('input-senasa-inspector').value.trim();
+
+      if (!containerInput) {
+        showToast('Ingresa el N° de Contenedor para iniciar', '⚠️');
+        document.getElementById('input-container').focus();
+        return;
+      }
+
+      const cleanOperators = setupState.operators.map(o => o.trim()).filter(Boolean);
+      if (cleanOperators.length === 0) {
+        showToast('Ingresa al menos 1 operador de estiba', '⚠️');
+        return;
+      }
+
+      if (setupState.hasSensor && !inspectorInput) {
+        showToast('Ingresa el nombre del Inspector de SENASA', '🌡️');
+        document.getElementById('input-senasa-inspector').focus();
+        return;
+      }
+
+      saveFrequentNames(cleanOperators, inspectorInput);
+
+      const now = Date.now();
+      activeSession = {
+        id: 'DSP-' + now,
+        status: 'RUNNING',
+        container: containerInput,
+        qara: qaraInput || 'S/N',
+        pallets: palletsCount > 0 ? palletsCount : 20,
+        equipment: setupState.equipment,
+        hasSensor: setupState.hasSensor,
+        operators: cleanOperators,
+        senasaInspector: setupState.hasSensor ? inspectorInput : '',
+
+        // Timestamps y acumuladores (en milisegundos)
+        startTime: now,
+        lastPhaseChangeTime: now,
+        currentPhase: 'ESTIBA', // 'ESTIBA' | 'SENASA' | 'INCIDENT'
+
+        estibaAccumulatedMs: 0,
+        senasaAccumulatedMs: 0,
+        incidentAccumulatedMs: 0,
+
+        activeIncidentReason: '',
+        activeIncidentDetail: '',
+        senasaCount: 0,
+        incidentCount: 0,
+
+        events: [
+          {
+            type: 'START',
+            label: 'Apertura de puertas e inicio de estiba',
+            timestamp: now,
+            durationMs: 0
+          }
+        ]
+      };
+
+      persistActiveSession();
+      enterLiveMode();
+      showToast(`Contenedor ${containerInput} iniciado`, '🚀');
+    }
+
+    function persistActiveSession() {
+      if (activeSession) {
+        localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeSession));
+      } else {
+        localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+      }
+    }
+
+    // ---------------------------------------------------------
+    // MÓDULO 2: PANEL DE CONTROL EN TIEMPO REAL
+    // ---------------------------------------------------------
+    function enterLiveMode() {
+      document.getElementById('panel-setup').classList.add('hidden');
+      document.getElementById('panel-summary').classList.add('hidden');
+      document.getElementById('panel-live').classList.remove('hidden');
+
+      // Poblar datos estáticos de cabecera
+      const qaraDisplay = activeSession.qara || activeSession.plate || 'S/N';
+      document.getElementById('live-container-code').textContent = activeSession.container;
+      document.getElementById('live-qara-badge').textContent = `QARA: ${qaraDisplay}`;
+      document.getElementById('live-equip-badge').textContent = activeSession.equipment === 'Montacargas' ? '🚜 Montacargas' : '🛞 Stocka';
+      document.getElementById('live-pallets-badge').textContent = `${activeSession.pallets} Pallets`;
+      document.getElementById('live-start-clock').textContent = formatClockTime(activeSession.startTime);
+      document.getElementById('live-operators-summary').textContent = `Personal: ${activeSession.operators.join(', ')}`;
+
+      const sensorBadge = document.getElementById('live-sensor-badge');
+      const cardSenasa = document.getElementById('card-timer-senasa');
+      const actionSenasa = document.getElementById('action-senasa-wrapper');
+      const cardIncident = document.getElementById('card-timer-incident');
+
+      if (activeSession.hasSensor) {
+        sensorBadge.textContent = '🌡️ Con Sensor (SENASA)';
+        sensorBadge.className = 'font-semibold text-cyan-400';
+        cardSenasa.classList.remove('hidden');
+        actionSenasa.classList.remove('hidden');
+        document.getElementById('live-senasa-summary').textContent = `Inspector: ${activeSession.senasaInspector}`;
+        cardIncident.classList.add('sm:col-span-2');
+      } else {
+        sensorBadge.textContent = '❄️ Sin Sensor';
+        sensorBadge.className = 'font-semibold text-emerald-400';
+        cardSenasa.classList.add('hidden');
+        actionSenasa.classList.add('hidden');
+        cardIncident.classList.remove('sm:col-span-2');
+      }
+
+      updateLivePhaseUI();
+      renderLiveTimeline();
+
+      if (timerInterval) clearInterval(timerInterval);
+      tickTimers();
+      timerInterval = setInterval(tickTimers, 250);
+    }
+
+    function tickTimers() {
+      if (!activeSession || activeSession.status !== 'RUNNING') return;
+
+      const now = Date.now();
+      const totalElapsed = now - activeSession.startTime;
+      const currentSegmentElapsed = now - activeSession.lastPhaseChangeTime;
+
+      let estibaMs = activeSession.estibaAccumulatedMs;
+      let senasaMs = activeSession.senasaAccumulatedMs;
+      let incidentMs = activeSession.incidentAccumulatedMs;
+
+      if (activeSession.currentPhase === 'ESTIBA') {
+        estibaMs += currentSegmentElapsed;
+      } else if (activeSession.currentPhase === 'SENASA') {
+        senasaMs += currentSegmentElapsed;
+      } else if (activeSession.currentPhase === 'INCIDENT') {
+        incidentMs += currentSegmentElapsed;
+      }
+
+      document.getElementById('timer-total').textContent = formatDuration(totalElapsed);
+      document.getElementById('timer-estiba').textContent = formatDuration(estibaMs);
+      document.getElementById('timer-senasa').textContent = formatDuration(senasaMs);
+      document.getElementById('timer-incident').textContent = formatDuration(incidentMs);
+    }
+
+    function updateLivePhaseUI() {
+      const phase = activeSession.currentPhase;
+      const pill = document.getElementById('live-status-pill');
+      const statusText = document.getElementById('live-status-text');
+
+      const cardEstiba = document.getElementById('card-timer-estiba');
+      const badgeEstiba = document.getElementById('badge-estiba-state');
+
+      const cardSenasa = document.getElementById('card-timer-senasa');
+      const badgeSenasa = document.getElementById('badge-senasa-state');
+      const btnSenasa = document.getElementById('btn-toggle-senasa');
+      const btnSenasaTitle = document.getElementById('btn-senasa-title');
+      const btnSenasaSub = document.getElementById('btn-senasa-sub');
+
+      const cardIncident = document.getElementById('card-timer-incident');
+      const badgeIncident = document.getElementById('badge-incident-state');
+      const btnIncident = document.getElementById('btn-toggle-incident');
+      const btnIncidentTitle = document.getElementById('btn-incident-title');
+      const btnIncidentSub = document.getElementById('btn-incident-sub');
+      const btnIncidentPill = document.getElementById('btn-incident-pill');
+
+      // Reset estilos base
+      cardEstiba.className = 'bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all';
+      badgeEstiba.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      badgeEstiba.textContent = 'Pausado';
+
+      cardSenasa.className = `${activeSession.hasSensor ? '' : 'hidden '}bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all`;
+      badgeSenasa.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      badgeSenasa.textContent = 'En espera';
+
+      cardIncident.className = `bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all ${activeSession.hasSensor ? 'sm:col-span-2' : ''}`;
+      badgeIncident.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      badgeIncident.textContent = `${activeSession.incidentCount} evento${activeSession.incidentCount === 1 ? '' : 's'}`;
+
+      // Botón SENASA por defecto
+      btnSenasa.className = 'w-full py-4 px-5 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900/90 border-2 border-cyan-500/70 text-cyan-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]';
+      btnSenasaTitle.textContent = 'INICIAR INTERVENCIÓN SENASA (Sensores)';
+      btnSenasaSub.textContent = 'Pausa la estiba mientras colocan sondas';
+      btnSenasa.querySelector('span:last-child').textContent = 'Activar';
+      btnSenasa.querySelector('span:last-child').className = 'bg-cyan-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+
+      // Botón Incidencia por defecto
+      btnIncident.className = 'w-full py-4 px-5 rounded-2xl bg-amber-950/70 hover:bg-amber-900/80 border-2 border-amber-500/70 text-amber-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]';
+      btnIncidentTitle.textContent = 'REGISTRAR INCIDENCIA / PARADA';
+      btnIncidentSub.textContent = 'Falla equipo, pallet dañado, espera fruta, etc.';
+      btnIncidentPill.textContent = 'Pausar';
+      btnIncidentPill.className = 'bg-amber-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+
+      if (phase === 'ESTIBA') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-300';
+        statusText.textContent = 'ESTIBA ACTIVA';
+
+        cardEstiba.className = 'bg-slate-900 border-2 border-emerald-500/80 rounded-2xl p-4 transition-all shadow-lg shadow-emerald-950/30';
+        badgeEstiba.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300';
+        badgeEstiba.textContent = 'Corriendo';
+      } else if (phase === 'SENASA') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-cyan-950/90 border border-cyan-400/60 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-cyan-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-cyan-300';
+        statusText.textContent = 'SENASA EN CURSO';
+
+        cardSenasa.className = 'bg-slate-900 border-2 border-cyan-400 rounded-2xl p-4 transition-all shadow-lg shadow-cyan-950/40';
+        badgeSenasa.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300';
+        badgeSenasa.textContent = 'Colocando Sensores';
+
+        btnSenasa.className = 'w-full py-4 px-5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 border-2 border-cyan-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]';
+        btnSenasaTitle.textContent = 'FINALIZAR SENASA (Reanudar Estiba)';
+        btnSenasaSub.textContent = 'Toca aquí cuando el inspector termine';
+        btnSenasaSub.className = 'text-xs font-semibold text-slate-900/80';
+        btnSenasa.querySelector('span:last-child').textContent = 'Reanudar';
+        btnSenasa.querySelector('span:last-child').className = 'bg-slate-950 text-cyan-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+      } else if (phase === 'INCIDENT') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-amber-950/90 border border-amber-400/60 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-300';
+        statusText.textContent = 'PARADA POR INCIDENCIA';
+
+        cardIncident.className = `bg-slate-900 border-2 border-amber-400 rounded-2xl p-4 transition-all shadow-lg shadow-amber-950/40 ${activeSession.hasSensor ? 'sm:col-span-2' : ''}`;
+        badgeIncident.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
+        badgeIncident.textContent = 'Parada Activa';
+
+        btnIncident.className = 'w-full py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 border-2 border-amber-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]';
+        btnIncidentTitle.textContent = 'CERRAR INCIDENCIA Y REANUDAR ESTIBA';
+        btnIncidentSub.textContent = `Motivo: ${activeSession.activeIncidentReason}`;
+        btnIncidentSub.className = 'text-xs font-bold text-slate-900/85';
+        btnIncidentPill.textContent = 'Reanudar';
+        btnIncidentPill.className = 'bg-slate-950 text-amber-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+      }
+    }
+
+    // Consolidar el tiempo transcurrido en la fase actual antes de cambiar de fase
+    function commitCurrentPhase(now) {
+      const elapsed = now - activeSession.lastPhaseChangeTime;
+      if (activeSession.currentPhase === 'ESTIBA') {
+        activeSession.estibaAccumulatedMs += elapsed;
+      } else if (activeSession.currentPhase === 'SENASA') {
+        activeSession.senasaAccumulatedMs += elapsed;
+        // Actualizar duración del último evento SENASA abierto
+        const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'SENASA_START' && !e.closed);
+        if (lastEvent) {
+          lastEvent.durationMs = elapsed;
+          lastEvent.closed = true;
+          lastEvent.endTimestamp = now;
+        }
+      } else if (activeSession.currentPhase === 'INCIDENT') {
+        activeSession.incidentAccumulatedMs += elapsed;
+        // Actualizar duración del último evento INCIDENT abierto
+        const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'INCIDENT_START' && !e.closed);
+        if (lastEvent) {
+          lastEvent.durationMs = elapsed;
+          lastEvent.closed = true;
+          lastEvent.endTimestamp = now;
+        }
+      }
+      activeSession.lastPhaseChangeTime = now;
+    }
+
+    // Alternar Intervención SENASA
+    function toggleSenasa() {
+      if (!activeSession || activeSession.status !== 'RUNNING') return;
+      const now = Date.now();
+
+      if (activeSession.currentPhase === 'SENASA') {
+        // Finalizar SENASA y volver a Estiba
+        commitCurrentPhase(now);
+        activeSession.currentPhase = 'ESTIBA';
+        activeSession.events.push({
+          type: 'RESUME',
+          label: 'Fin intervención SENASA — Estiba reanudada',
+          timestamp: now,
+          durationMs: 0
+        });
+        showToast('Intervención SENASA finalizada. Estiba reanudada.', '📦');
+      } else {
+        // Cerrar fase actual (Estiba o Incidencia) e iniciar SENASA
+        commitCurrentPhase(now);
+        activeSession.senasaCount += 1;
+        activeSession.currentPhase = 'SENASA';
+        activeSession.events.push({
+          type: 'SENASA_START',
+          label: `Intervención SENASA #${activeSession.senasaCount} (${activeSession.senasaInspector})`,
+          timestamp: now,
+          durationMs: 0,
+          closed: false
+        });
+        showToast('Cronómetro SENASA iniciado (Estiba pausada)', '🌡️');
+      }
+
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      tickTimers();
+    }
+
+    // Botón principal de Incidencia
+    function handleIncidentButton() {
+      if (!activeSession || activeSession.status !== 'RUNNING') return;
+
+      if (activeSession.currentPhase === 'INCIDENT') {
+        // Cerrar incidencia activa y reanudar estiba
+        const now = Date.now();
+        commitCurrentPhase(now);
+        activeSession.currentPhase = 'ESTIBA';
+        activeSession.activeIncidentReason = '';
+        activeSession.activeIncidentDetail = '';
+        activeSession.events.push({
+          type: 'RESUME',
+          label: 'Incidencia resuelta — Estiba reanudada',
+          timestamp: now,
+          durationMs: 0
+        });
+        persistActiveSession();
+        updateLivePhaseUI();
+        renderLiveTimeline();
+        tickTimers();
+        showToast('Incidencia cerrada. Estiba reanudada.', '📦');
+      } else {
+        // Abrir modal para elegir motivo de incidencia
+        openIncidentModal();
+      }
+    }
+
+    function openIncidentModal() {
+      selectedIncidentReason = '';
+      document.getElementById('input-incident-detail').value = '';
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.remove('border-amber-500', 'bg-amber-950/50', 'text-amber-200');
+        b.classList.add('border-slate-700', 'bg-slate-950', 'text-slate-200');
+      });
+      document.getElementById('modal-incident').classList.remove('hidden');
+    }
+
+    function closeIncidentModal() {
+      document.getElementById('modal-incident').classList.add('hidden');
+    }
+
+    function selectIncidentPreset(btnEl, reason) {
+      selectedIncidentReason = reason;
+      document.querySelectorAll('.preset-btn').forEach(b => {
+        b.classList.remove('border-amber-500', 'bg-amber-950/50', 'text-amber-200');
+        b.classList.add('border-slate-700', 'bg-slate-950', 'text-slate-200');
+      });
+      btnEl.classList.remove('border-slate-700', 'bg-slate-950', 'text-slate-200');
+      btnEl.classList.add('border-amber-500', 'bg-amber-950/50', 'text-amber-200');
+    }
+
+    function confirmStartIncident() {
+      const detail = document.getElementById('input-incident-detail').value.trim();
+      const reason = selectedIncidentReason || (detail ? 'Incidencia operativa' : 'Parada operativa sin especificar');
+      const fullLabel = detail ? `${reason}: ${detail}` : reason;
+
+      const now = Date.now();
+      commitCurrentPhase(now);
+
+      activeSession.incidentCount += 1;
+      activeSession.currentPhase = 'INCIDENT';
+      activeSession.activeIncidentReason = fullLabel;
+      activeSession.activeIncidentDetail = detail;
+
+      activeSession.events.push({
+        type: 'INCIDENT_START',
+        label: `Incidencia #${activeSession.incidentCount} — ${fullLabel}`,
+        reason: fullLabel,
+        timestamp: now,
+        durationMs: 0,
+        closed: false
+      });
+
+      closeIncidentModal();
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      tickTimers();
+      showToast('Parada por incidencia iniciada', '⚠️');
+    }
+
+    function renderLiveTimeline() {
+      const container = document.getElementById('live-timeline');
+      const countEl = document.getElementById('log-count');
+      countEl.textContent = `${activeSession.events.length} hitos`;
+
+      container.innerHTML = [...activeSession.events].reverse().map(ev => {
+        let dotColor = 'bg-slate-500';
+        let badgeHtml = '';
+
+        if (ev.type === 'START') {
+          dotColor = 'bg-emerald-400';
+        } else if (ev.type === 'SENASA_START') {
+          dotColor = 'bg-cyan-400';
+          badgeHtml = ev.closed
+            ? `<span class="font-mono text-[11px] font-bold text-cyan-300 bg-cyan-950 px-2 py-0.5 rounded">${formatDurationHuman(ev.durationMs)}</span>`
+            : `<span class="text-[11px] font-bold text-cyan-300 animate-pulse">En curso...</span>`;
+        } else if (ev.type === 'INCIDENT_START') {
+          dotColor = 'bg-amber-400';
+          badgeHtml = ev.closed
+            ? `<span class="font-mono text-[11px] font-bold text-amber-300 bg-amber-950 px-2 py-0.5 rounded">${formatDurationHuman(ev.durationMs)}</span>`
+            : `<span class="text-[11px] font-bold text-amber-300 animate-pulse">En curso...</span>`;
+        } else if (ev.type === 'RESUME') {
+          dotColor = 'bg-blue-400';
+        }
+
+        return `
+          <div class="flex items-start justify-between gap-2 bg-slate-950/70 border border-slate-800/80 rounded-xl px-3 py-2 text-xs">
+            <div class="flex items-start gap-2.5">
+              <span class="w-2 h-2 rounded-full ${dotColor} mt-1.5 shrink-0"></span>
+              <div>
+                <p class="text-slate-200 font-medium leading-snug">${ev.label}</p>
+                <span class="font-mono text-[11px] text-slate-500">${formatClockTime(ev.timestamp)}</span>
+              </div>
+            </div>
+            <div class="shrink-0">${badgeHtml}</div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ---------------------------------------------------------
+    // MÓDULO 3: CIERRE DE DESPACHO, KPIs Y EXPORTACIÓN
+    // ---------------------------------------------------------
+    function openConfirmCloseModal() {
+      const warnBox = document.getElementById('close-warning-active-sub');
+      if (activeSession && (activeSession.currentPhase === 'SENASA' || activeSession.currentPhase === 'INCIDENT')) {
+        warnBox.classList.remove('hidden');
+      } else {
+        warnBox.classList.add('hidden');
+      }
+      document.getElementById('modal-confirm-close').classList.remove('hidden');
+    }
+
+    function closeConfirmCloseModal() {
+      document.getElementById('modal-confirm-close').classList.add('hidden');
+    }
+
+    function finalizeDispatch() {
+      closeConfirmCloseModal();
+      if (!activeSession) return;
+
+      const now = Date.now();
+      commitCurrentPhase(now);
+
+      if (timerInterval) clearInterval(timerInterval);
+
+      const totalMs = now - activeSession.startTime;
+      const estibaMs = activeSession.estibaAccumulatedMs;
+      const senasaMs = activeSession.senasaAccumulatedMs;
+      const incidentMs = activeSession.incidentAccumulatedMs;
+
+      activeSession.events.push({
+        type: 'END',
+        label: 'Cierre de puertas y fin de despacho',
+        timestamp: now,
+        durationMs: 0
+      });
+
+      const efficiencyPct = totalMs > 0 ? Math.round((estibaMs / totalMs) * 100) : 100;
+      const senasaPct = totalMs > 0 ? Math.round((senasaMs / totalMs) * 100) : 0;
+      const incidentPct = totalMs > 0 ? Math.round((incidentMs / totalMs) * 100) : 0;
+      const minPerPallet = activeSession.pallets > 0 ? ((estibaMs / 60000) / activeSession.pallets).toFixed(2) : '0.00';
+
+      const closedRecord = {
+        id: activeSession.id,
+        dateStr: formatDateShort(activeSession.startTime),
+        startClock: formatClockTime(activeSession.startTime),
+        endClock: formatClockTime(now),
+        startTime: activeSession.startTime,
+        endTime: now,
+        container: activeSession.container,
+        qara: activeSession.qara || activeSession.plate || 'S/N',
+        pallets: activeSession.pallets,
+        equipment: activeSession.equipment,
+        hasSensor: activeSession.hasSensor,
+        operators: activeSession.operators,
+        senasaInspector: activeSession.senasaInspector,
+        totalMs,
+        estibaMs,
+        senasaMs,
+        incidentMs,
+        efficiencyPct,
+        senasaPct,
+        incidentPct,
+        minPerPallet,
+        events: activeSession.events
+      };
+
+      // Guardar en historial
+      saveRecordToHistory(closedRecord);
+
+      // Limpiar sesión activa
+      lastClosedReport = closedRecord;
+      activeSession = null;
+      persistActiveSession();
+
+      renderSummaryView(closedRecord);
+      showToast('Despacho finalizado y guardado en historial', '🔒');
+    }
+
+    function renderSummaryView(rec) {
+      document.getElementById('panel-setup').classList.add('hidden');
+      document.getElementById('panel-live').classList.add('hidden');
+      document.getElementById('panel-summary').classList.remove('hidden');
+
+      const qaraVal = rec.qara || rec.plate || 'S/N';
+      document.getElementById('sum-container').textContent = rec.container;
+      document.getElementById('sum-meta').textContent = `QARA: ${qaraVal} • ${rec.pallets} Pallets • ${rec.equipment} • ${rec.hasSensor ? 'Con Sensor' : 'Sin Sensor'}`;
+      document.getElementById('sum-date').textContent = rec.dateStr;
+      document.getElementById('sum-hours').textContent = `${rec.startClock} a ${rec.endClock}`;
+
+      document.getElementById('sum-total-time').textContent = formatDuration(rec.totalMs);
+      document.getElementById('sum-estiba-time').textContent = formatDuration(rec.estibaMs);
+      document.getElementById('sum-estiba-pct').textContent = `${rec.efficiencyPct}% eficiencia operativa`;
+      document.getElementById('sum-pace').textContent = `${rec.minPerPallet} min/pallet`;
+
+      const senasaCard = document.getElementById('sum-senasa-card');
+      const senasaPersonRow = document.getElementById('sum-senasa-person-row');
+      if (rec.hasSensor) {
+        senasaCard.classList.remove('opacity-40');
+        document.getElementById('sum-senasa-time').textContent = `${formatDuration(rec.senasaMs)} (${rec.senasaPct}%)`;
+        senasaPersonRow.classList.remove('hidden');
+        document.getElementById('sum-senasa-inspector').textContent = rec.senasaInspector || 'No registrado';
+      } else {
+        senasaCard.classList.add('opacity-40');
+        document.getElementById('sum-senasa-time').textContent = 'No aplica';
+        senasaPersonRow.classList.add('hidden');
+      }
+
+      document.getElementById('sum-incident-time').textContent = `${formatDuration(rec.incidentMs)} (${rec.incidentPct}%)`;
+      document.getElementById('sum-operators').textContent = rec.operators.join(' / ');
+
+      // Renderizar lista de intervenciones e incidencias ocurridas
+      const specialEvents = rec.events.filter(e => e.type === 'SENASA_START' || e.type === 'INCIDENT_START');
+      const eventsListEl = document.getElementById('sum-events-list');
+
+      if (specialEvents.length === 0) {
+        eventsListEl.innerHTML = `<p class="text-slate-400 italic">Sin paradas ni incidencias registradas durante la carga.</p>`;
+      } else {
+        eventsListEl.innerHTML = specialEvents.map(ev => {
+          const isSenasa = ev.type === 'SENASA_START';
+          const badgeColor = isSenasa ? 'text-cyan-300 bg-cyan-950 border-cyan-800/60' : 'text-amber-300 bg-amber-950 border-amber-800/60';
+          return `
+            <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2">
+              <span class="text-slate-200">${ev.label}</span>
+              <span class="font-mono font-bold text-[11px] px-2 py-0.5 rounded border ${badgeColor} shrink-0">${formatDurationHuman(ev.durationMs)}</span>
+            </div>
+          `;
+        }).join('');
+      }
+    }
+
+    function resetForNewDispatch() {
+      document.getElementById('input-container').value = '';
+      document.getElementById('input-qara').value = '';
+      document.getElementById('input-pallets').value = '20';
+      document.getElementById('input-senasa-inspector').value = '';
+      setupState.operators = [''];
+      renderOperatorInputs();
+      selectEquipment('Montacargas');
+      selectSensorProtocol(false);
+
+      document.getElementById('panel-summary').classList.add('hidden');
+      document.getElementById('panel-live').classList.add('hidden');
+      document.getElementById('panel-setup').classList.remove('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // GENERACIÓN DE REPORTE WHATSAPP Y DESCARGA EXCEL (CSV)
+    // ---------------------------------------------------------
+    function buildWhatsAppText(rec) {
+      const incidents = rec.events.filter(e => e.type === 'INCIDENT_START');
+      const senasaEvents = rec.events.filter(e => e.type === 'SENASA_START');
+      const qaraVal = rec.qara || rec.plate || 'S/N';
+
+      let lines = [
+        `🫐 *REPORTE CONTROL DE ESTIBA - DESPACHO*`,
+        `📦 *Contenedor:* ${rec.container}`,
+        `🔢 *QARA:* ${qaraVal} | *Pallets:* ${rec.pallets}`,
+        `🚜 *Equipo:* ${rec.equipment}`,
+        `❄️ *Protocolo:* ${rec.hasSensor ? 'Con Sensor (Tratamiento Frío)' : 'Sin Sensor (Estándar)'}`,
+        `👷 *Estibadores:* ${rec.operators.join(', ')}`,
+      ];
+
+      if (rec.hasSensor) {
+        lines.push(`🛡️ *Inspector SENASA:* ${rec.senasaInspector}`);
+      }
+
+      lines.push(
+        ``,
+        `⏱️ *RESUMEN DE TIEMPOS (${rec.startClock} - ${rec.endClock})*`,
+        `• *Tiempo Total General:* ${formatDuration(rec.totalMs)} (${formatDurationHuman(rec.totalMs)})`,
+        `• *Tiempo Neto Estiba:* ${formatDuration(rec.estibaMs)} (${rec.efficiencyPct}% | ${rec.minPerPallet} min/plt)`
+      );
+
+      if (rec.hasSensor) {
+        lines.push(`• *Tiempo SENASA (${senasaEvents.length} interv.):* ${formatDuration(rec.senasaMs)} (${rec.senasaPct}%)`);
+      }
+
+      lines.push(`• *Tiempo Incidencias (${incidents.length}):* ${formatDuration(rec.incidentMs)} (${rec.incidentPct}%)`);
+
+      if (incidents.length > 0) {
+        lines.push(``, `⚠️ *Detalle de Incidencias:*`);
+        incidents.forEach((inc, i) => {
+          lines.push(`  ${i + 1}. ${inc.reason || inc.label} (${formatDurationHuman(inc.durationMs)})`);
+        });
+      }
+
+      return lines.join('\n');
+    }
+
+    function copyTextToClipboard(text) {
+      const textArea = document.createElement('textarea');
+      textArea.value = text;
+      textArea.style.position = 'fixed';
+      textArea.style.left = '-9999px';
+      document.body.appendChild(textArea);
+      textArea.focus();
+      textArea.select();
+      try {
+        document.execCommand('copy');
+        showToast('Reporte copiado listo para pegar en WhatsApp', '📲');
+      } catch (err) {
+        showToast('No se pudo copiar automáticamente', '⚠️');
+      }
+      document.body.removeChild(textArea);
+    }
+
+    function copyCurrentSummaryWhatsApp() {
+      if (!lastClosedReport) return;
+      const text = buildWhatsAppText(lastClosedReport);
+      copyTextToClipboard(text);
+    }
+
+    function copyRecordWhatsAppById(id) {
+      const history = getHistoryRecords();
+      const rec = history.find(r => r.id === id);
+      if (rec) {
+        copyTextToClipboard(buildWhatsAppText(rec));
+      }
+    }
+
+    // Exportar historial a CSV compatible con Excel (BOM UTF-8 + punto y coma)
+    function exportHistoryCSV() {
+      const history = getHistoryRecords();
+      if (history.length === 0) {
+        showToast('No hay registros en el historial para exportar', '⚠️');
+        return;
+      }
+
+      const headers = [
+        'Fecha',
+        'Contenedor',
+        'QARA',
+        'Pallets',
+        'Equipo Carga',
+        'Protocolo Sensor',
+        'Personal Estiba',
+        'Inspector SENASA',
+        'Hora Inicio',
+        'Hora Cierre',
+        'Tiempo Total (HH:MM:SS)',
+        'Tiempo Neto Estiba (HH:MM:SS)',
+        'Eficiencia Estiba (%)',
+        'Ritmo (min/pallet)',
+        'Tiempo SENASA (HH:MM:SS)',
+        'Tiempo Incidencias (HH:MM:SS)',
+        'Detalle Incidencias'
+      ];
+
+      const rows = history.map(r => {
+        const incidentsText = (r.events || [])
+          .filter(e => e.type === 'INCIDENT_START')
+          .map(e => `${e.reason || e.label} [${formatDurationHuman(e.durationMs)}]`)
+          .join(' | ');
+
+        return [
+          r.dateStr,
+          r.container,
+          r.qara || r.plate || 'S/N',
+          r.pallets,
+          r.equipment,
+          r.hasSensor ? 'Con Sensor' : 'Sin Sensor',
+          r.operators.join(' / '),
+          r.senasaInspector || '-',
+          r.startClock,
+          r.endClock,
+          formatDuration(r.totalMs),
+          formatDuration(r.estibaMs),
+          `${r.efficiencyPct}%`,
+          r.minPerPallet,
+          r.hasSensor ? formatDuration(r.senasaMs) : '00:00:00',
+          formatDuration(r.incidentMs),
+          incidentsText || 'Sin incidencias'
+        ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(';');
+      });
+
+      const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const today = new Date().toISOString().slice(0, 10);
+      link.setAttribute('href', url);
+      link.setAttribute('download', `Control_Estiba_Arandano_${today}.csv`);
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      showToast('Archivo Excel (CSV) descargado correctamente', '📊');
+    }
+
+    // ---------------------------------------------------------
+    // GESTIÓN DE HISTORIAL EN LOCALSTORAGE
+    // ---------------------------------------------------------
+    function getHistoryRecords() {
+      try {
+        return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecordToHistory(record) {
+      const history = getHistoryRecords();
+      history.unshift(record);
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(history));
+      updateHistoryBadge();
+    }
+
+    function updateHistoryBadge() {
+      const count = getHistoryRecords().length;
+      document.getElementById('history-badge').textContent = count;
+    }
+
+    function renderHistoryList() {
+      const history = getHistoryRecords();
+      const container = document.getElementById('history-list');
+
+      if (history.length === 0) {
+        container.innerHTML = `
+          <div class="bg-slate-900 border border-slate-800 rounded-2xl p-8 text-center space-y-2">
+            <div class="text-3xl">📋</div>
+            <h3 class="text-sm font-bold text-slate-200">Aún no hay despachos cerrados</h3>
+            <p class="text-xs text-slate-400">Cuando finalices la carga de un contenedor aparecerá aquí para su consulta o exportación.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = history.map(rec => `
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
+          <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="font-mono font-extrabold text-base sm:text-lg text-white">${rec.container}</span>
+                <span class="text-[11px] font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded">QARA: ${rec.qara || rec.plate || 'S/N'}</span>
+                <span class="text-[11px] font-bold px-2 py-0.5 rounded ${rec.hasSensor ? 'bg-cyan-950 text-cyan-300 border border-cyan-800/60' : 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'}">
+                  ${rec.hasSensor ? '🌡️ Con Sensor' : '❄️ Sin Sensor'}
+                </span>
+              </div>
+              <p class="text-xs text-slate-400 mt-1">
+                ${rec.dateStr} (${rec.startClock} - ${rec.endClock}) • ${rec.equipment} • ${rec.pallets} Pallets
+              </p>
+            </div>
+            <button type="button" onclick="askDeleteRecord('${rec.id}')" class="text-xs text-slate-500 hover:text-rose-400 p-1.5 rounded-lg hover:bg-slate-800 transition" title="Eliminar registro">
+              🗑️
+            </button>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="bg-slate-950 rounded-xl p-2 border border-slate-800/80">
+              <span class="text-[10px] uppercase text-slate-400 block">Total</span>
+              <span class="font-mono font-bold text-xs sm:text-sm text-white">${formatDuration(rec.totalMs)}</span>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-2 border border-emerald-900/50">
+              <span class="text-[10px] uppercase text-emerald-400 block">Estiba Neta</span>
+              <span class="font-mono font-bold text-xs sm:text-sm text-emerald-300">${formatDuration(rec.estibaMs)}</span>
+            </div>
+            <div class="bg-slate-950 rounded-xl p-2 border border-slate-800/80">
+              <span class="text-[10px] uppercase text-slate-400 block">SENASA / Inc.</span>
+              <span class="font-mono font-bold text-xs sm:text-sm text-amber-300">${formatDuration(rec.senasaMs + rec.incidentMs)}</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400 pt-1">
+            <span class="truncate max-w-[180px] sm:max-w-xs">👷 ${rec.operators.join(', ')}</span>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openPowerBIReportModalById('${rec.id}')"
+                class="px-2.5 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 font-bold text-xs flex items-center gap-1 transition active:scale-95">
+                <span>📊 Imagen BI</span>
+              </button>
+              <button type="button" onclick="copyRecordWhatsAppById('${rec.id}')"
+                class="px-2.5 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center gap-1 transition active:scale-95">
+                <span>📲 Texto</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function askDeleteRecord(id) {
+      recordToDeleteId = id;
+      document.getElementById('modal-delete-history').classList.remove('hidden');
+      document.getElementById('btn-confirm-delete-record').onclick = function () {
+        if (!recordToDeleteId) return;
+        const filtered = getHistoryRecords().filter(r => r.id !== recordToDeleteId);
+        localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(filtered));
+        updateHistoryBadge();
+        renderHistoryList();
+        closeDeleteModal();
+        showToast('Registro eliminado', '🗑️');
+      };
+    }
+
+    function closeDeleteModal() {
+      recordToDeleteId = null;
+      document.getElementById('modal-delete-history').classList.add('hidden');
+    }
+
+    // ---------------------------------------------------------
+    // MODO DEMO INSTANTÁNEO (PARA PROBAR UN REPORTE CERRADO)
+    // ---------------------------------------------------------
+    function loadDemoData() {
+      const now = Date.now();
+      const startTime = now - (46 * 60 * 1000 + 20 * 1000); // Hace 46m 20s
+      const estibaMs = 26 * 60 * 1000 + 40 * 1000;          // 26m 40s
+      const senasaMs = 14 * 60 * 1000 + 10 * 1000;          // 14m 10s
+      const incidentMs = 5 * 60 * 1000 + 30 * 1000;         // 5m 30s
+      const totalMs = estibaMs + senasaMs + incidentMs;
+
+      const demoRecord = {
+        id: 'DSP-DEMO-' + now,
+        dateStr: formatDateShort(startTime),
+        startClock: formatClockTime(startTime),
+        endClock: formatClockTime(now),
+        startTime,
+        endTime: now,
+        container: 'MNBU3894512',
+        qara: '20260485',
+        pallets: 20,
+        equipment: 'Montacargas',
+        hasSensor: true,
+        operators: ['Carlos Mendoza', 'Luis Paredes'],
+        senasaInspector: 'Ing. Roberto Salazar',
+        totalMs,
+        estibaMs,
+        senasaMs,
+        incidentMs,
+        efficiencyPct: Math.round((estibaMs / totalMs) * 100),
+        senasaPct: Math.round((senasaMs / totalMs) * 100),
+        incidentPct: Math.round((incidentMs / totalMs) * 100),
+        minPerPallet: ((estibaMs / 60000) / 20).toFixed(2),
+        events: [
+          { type: 'START', label: 'Apertura de puertas e inicio de estiba', timestamp: startTime, durationMs: 0 },
+          { type: 'SENASA_START', label: 'Intervención SENASA #1 (Ing. Roberto Salazar)', timestamp: startTime + 600000, durationMs: 8 * 60 * 1000 + 10 * 1000, closed: true },
+          { type: 'INCIDENT_START', label: 'Incidencia #1 — Cambio / reparación de pallet: Pallet #11 con base astillada', reason: 'Cambio / reparación de pallet: Pallet #11 con base astillada', timestamp: startTime + 1500000, durationMs: incidentMs, closed: true },
+          { type: 'SENASA_START', label: 'Intervención SENASA #2 (Ing. Roberto Salazar)', timestamp: startTime + 2200000, durationMs: 6 * 60 * 1000, closed: true },
+          { type: 'END', label: 'Cierre de puertas y fin de despacho', timestamp: now, durationMs: 0 }
+        ]
+      };
+
+      saveRecordToHistory(demoRecord);
+      lastClosedReport = demoRecord;
+      renderSummaryView(demoRecord);
+      showToast('Ejemplo de reporte generado y guardado en Historial', '⚡');
+    }
+
+    // ---------------------------------------------------------
+    // GENERADOR DE REPORTE VISUAL TIPO POWER BI (CANVAS NATIVO)
+    // ---------------------------------------------------------
+    let currentPowerBIRecord = null;
+
+    function openPowerBIReportModal() {
+      if (!lastClosedReport) return;
+      currentPowerBIRecord = lastClosedReport;
+      renderPowerBICanvas(lastClosedReport);
+      document.getElementById('modal-powerbi-preview').classList.remove('hidden');
+    }
+
+    function openPowerBIReportModalById(id) {
+      const history = getHistoryRecords();
+      const rec = history.find(r => r.id === id);
+      if (!rec) return;
+      currentPowerBIRecord = rec;
+      renderPowerBICanvas(rec);
+      document.getElementById('modal-powerbi-preview').classList.remove('hidden');
+    }
+
+    function closePowerBIModal() {
+      document.getElementById('modal-powerbi-preview').classList.add('hidden');
+    }
+
+    // Helper para rectángulos con esquinas redondeadas en Canvas
+    function roundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // Helper para rectángulo con solo esquinas superiores redondeadas
+    function topRoundRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h);
+      ctx.lineTo(x, y + h);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
+    }
+
+    // Helper para ajustar texto multilínea dentro de un ancho máximo
+    function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
+      const words = String(text).split(' ');
+      let line = '';
+      let lineCount = 0;
+
+      for (let n = 0; n < words.length; n++) {
+        const testLine = line + words[n] + ' ';
+        const metrics = ctx.measureText(testLine);
+        if (metrics.width > maxWidth && n > 0) {
+          lineCount++;
+          if (lineCount >= maxLines) {
+            ctx.fillText(line.trim() + '...', x, y);
+            return y + lineHeight;
+          }
+          ctx.fillText(line.trim(), x, y);
+          line = words[n] + ' ';
+          y += lineHeight;
+        } else {
+          line = testLine;
+        }
+      }
+      ctx.fillText(line.trim(), x, y);
+      return y + lineHeight;
+    }
+
+    function renderPowerBICanvas(rec) {
+      const canvas = document.getElementById('powerbi-canvas');
+      const ctx = canvas.getContext('2d');
+      const W = 1080;
+      const H = 1350;
+      canvas.width = W;
+      canvas.height = H;
+
+      const fontSans = 'Inter, system-ui, -apple-system, sans-serif';
+      const fontMono = '"JetBrains Mono", monospace';
+      const qaraVal = rec.qara || rec.plate || 'S/N';
+
+      // 1. FONDO GENERAL ESTILO POWER BI (#F1F5F9)
+      ctx.fillStyle = '#F1F5F9';
+      ctx.fillRect(0, 0, W, H);
+
+      // 2. ENCABEZADO OSCURO AZUL PETRÓLEO (#0F172A) CON ACENTO DORADO POWER BI (#F2C811)
+      ctx.fillStyle = '#0F172A';
+      ctx.fillRect(0, 0, W, 238);
+
+      // Barra superior amarilla Power BI
+      ctx.fillStyle = '#F2C811';
+      ctx.fillRect(0, 0, W, 8);
+
+      // Icono de barras BI en encabezado
+      roundRectPath(ctx, 44, 34, 54, 54, 12);
+      ctx.fillStyle = '#1E293B';
+      ctx.fill();
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+
+      ctx.fillStyle = '#F2C811';
+      ctx.fillRect(56, 63, 7, 15);
+      ctx.fillRect(67, 53, 7, 25);
+      ctx.fillRect(78, 44, 7, 34);
+
+      // Título Principal y Subtítulo
+      ctx.fillStyle = '#FFFFFF';
+      ctx.font = `800 28px ${fontSans}`;
+      ctx.fillText('REPORTE OPERATIVO DE ESTIBA', 114, 59);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = `600 17px ${fontSans}`;
+      ctx.fillText(`DESPACHO EXPORTACIÓN ARÁNDANO  •  ${rec.dateStr}  (${rec.startClock} - ${rec.endClock})`, 114, 86);
+
+      // Badges superiores derechos: Protocolo y Equipo
+      const badgeProtocolText = rec.hasSensor ? 'CON SENSOR - SENASA' : 'SIN SENSOR';
+      const badgeEquipText = rec.equipment.toUpperCase();
+
+      // Badge Equipo
+      ctx.font = `800 15px ${fontSans}`;
+      const eqW = ctx.measureText(badgeEquipText).width + 32;
+      roundRectPath(ctx, W - 44 - eqW, 36, eqW, 34, 8);
+      ctx.fillStyle = '#0284C7';
+      ctx.fill();
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillText(badgeEquipText, W - 44 - eqW + 16, 58);
+
+      // Badge Protocolo
+      const prW = ctx.measureText(badgeProtocolText).width + 32;
+      roundRectPath(ctx, W - 44 - eqW - 12 - prW, 36, prW, 34, 8);
+      ctx.fillStyle = rec.hasSensor ? '#F59E0B' : '#10B981';
+      ctx.fill();
+      ctx.fillStyle = '#0F172A';
+      ctx.fillText(badgeProtocolText, W - 44 - eqW - 12 - prW + 16, 58);
+
+      // 3 TARJETAS IDENTIFICADORAS EN EL ENCABEZADO (QARA, CONTENEDOR, PALLETS)
+      const idCards = [
+        { label: 'QARA N° (DESPACHO)', value: qaraVal, accent: '#F2C811' },
+        { label: 'CONTENEDOR', value: rec.container, accent: '#38BDF8' },
+        { label: 'TOTAL PALLETS', value: `${rec.pallets} PLT`, accent: '#34D399' }
+      ];
+      const idCardW = (W - 88 - 32) / 3;
+      idCards.forEach((c, idx) => {
+        const cx = 44 + idx * (idCardW + 16);
+        const cy = 114;
+        roundRectPath(ctx, cx, cy, idCardW, 96, 14);
+        ctx.fillStyle = '#1E293B';
+        ctx.fill();
+        ctx.strokeStyle = '#334155';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = `700 14px ${fontSans}`;
+        ctx.fillText(c.label, cx + 20, cy + 32);
+
+        ctx.fillStyle = c.accent;
+        ctx.font = `800 32px ${fontMono}`;
+        ctx.fillText(c.value, cx + 20, cy + 74);
+      });
+
+      // 3. FILA DE 4 TARJETAS KPI ESTILO POWER BI
+      const kpis = [
+        {
+          title: 'TIEMPO TOTAL PUERTA',
+          value: formatDuration(rec.totalMs),
+          sub: formatDurationHuman(rec.totalMs),
+          barColor: '#0F172A',
+          valColor: '#0F172A'
+        },
+        {
+          title: 'ESTIBA NETA EFECTIVA',
+          value: formatDuration(rec.estibaMs),
+          sub: `${rec.efficiencyPct}% efic. • ${rec.minPerPallet} min/plt`,
+          barColor: '#10B981',
+          valColor: '#059669'
+        },
+        {
+          title: 'INTERVENCIÓN SENASA',
+          value: rec.hasSensor ? formatDuration(rec.senasaMs) : 'N/A',
+          sub: rec.hasSensor ? `${rec.senasaPct}% del tiempo total` : 'Sin sensor frío',
+          barColor: '#F59E0B',
+          valColor: rec.hasSensor ? '#D97706' : '#64748B'
+        },
+        {
+          title: 'PARADAS / INCIDENCIAS',
+          value: formatDuration(rec.incidentMs),
+          sub: `${rec.incidentPct}% del tiempo total`,
+          barColor: '#EF4444',
+          valColor: rec.incidentMs > 0 ? '#DC2626' : '#64748B'
+        }
+      ];
+
+      const kpiW = (W - 88 - 42) / 4;
+      const kpiY = 264;
+      const kpiH = 156;
+
+      kpis.forEach((k, idx) => {
+        const kx = 44 + idx * (kpiW + 14);
+
+        // Sombra suave
+        ctx.save();
+        ctx.shadowColor = 'rgba(15, 23, 42, 0.06)';
+        ctx.shadowBlur = 12;
+        ctx.shadowOffsetY = 4;
+        roundRectPath(ctx, kx, kpiY, kpiW, kpiH, 14);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fill();
+        ctx.restore();
+
+        // Borde sutil
+        roundRectPath(ctx, kx, kpiY, kpiW, kpiH, 14);
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Barra superior de color KPI
+        topRoundRectPath(ctx, kx, kpiY, kpiW, 8, 14);
+        ctx.fillStyle = k.barColor;
+        ctx.fill();
+
+        // Título KPI
+        ctx.fillStyle = '#64748B';
+        ctx.font = `800 13px ${fontSans}`;
+        ctx.fillText(k.title, kx + 16, kpiY + 36);
+
+        // Valor KPI
+        ctx.fillStyle = k.valColor;
+        ctx.font = `800 31px ${fontMono}`;
+        ctx.fillText(k.value, kx + 16, kpiY + 86);
+
+        // Subtexto KPI
+        ctx.fillStyle = '#475569';
+        ctx.font = `600 14px ${fontSans}`;
+        ctx.fillText(k.sub, kx + 16, kpiY + 124);
+      });
+
+      // 4. SECCIÓN DE GRÁFICOS VISUALES POWER BI
+      // 4A. GRÁFICO 1: BARRA APILADA 100% (DISTRIBUCIÓN PROPORCIONAL DEL TIEMPO)
+      const chart1Y = 444;
+      const chart1H = 205;
+
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, 44, chart1Y, W - 88, chart1H, 16);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+      roundRectPath(ctx, 44, chart1Y, W - 88, chart1H, 16);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 18px ${fontSans}`;
+      ctx.fillText('DISTRIBUCIÓN PROPORCIONAL DEL TIEMPO DE OPERACIÓN (100%)', 72, chart1Y + 38);
+
+      // Calcular proporciones exactas
+      const safeTotal = Math.max(rec.totalMs, 1);
+      const pEstiba = rec.estibaMs / safeTotal;
+      const pSenasa = rec.hasSensor ? (rec.senasaMs / safeTotal) : 0;
+      const pIncident = Math.max(0, 1 - pEstiba - pSenasa);
+
+      const barX = 72;
+      const barY = chart1Y + 62;
+      const barFullW = W - 144;
+      const barH = 54;
+
+      // Fondo gris de barra
+      roundRectPath(ctx, barX, barY, barFullW, barH, 12);
+      ctx.fillStyle = '#E2E8F0';
+      ctx.fill();
+
+      // Clip redondeado para segmentos apilados
+      ctx.save();
+      roundRectPath(ctx, barX, barY, barFullW, barH, 12);
+      ctx.clip();
+
+      let curX = barX;
+      const segments = [
+        { pct: pEstiba, labelPct: rec.efficiencyPct, color: '#10B981', textColor: '#FFFFFF' },
+        { pct: pSenasa, labelPct: rec.senasaPct, color: '#F59E0B', textColor: '#0F172A' },
+        { pct: pIncident, labelPct: rec.incidentPct, color: '#EF4444', textColor: '#FFFFFF' }
+      ];
+
+      segments.forEach(seg => {
+        const segW = seg.pct * barFullW;
+        if (segW > 0.5) {
+          ctx.fillStyle = seg.color;
+          ctx.fillRect(curX, barY, segW + 1, barH);
+          if (segW >= 62) {
+            ctx.fillStyle = seg.textColor;
+            ctx.font = `800 18px ${fontMono}`;
+            const txt = `${seg.labelPct}%`;
+            const tw = ctx.measureText(txt).width;
+            ctx.fillText(txt, curX + (segW - tw) / 2, barY + 34);
+          }
+          curX += segW;
+        }
+      });
+      ctx.restore();
+
+      // Leyenda horizontal limpia debajo de la barra apilada
+      const legendItems = [
+        { color: '#10B981', label: `Estiba Efectiva (${rec.efficiencyPct}%)` },
+        ...(rec.hasSensor ? [{ color: '#F59E0B', label: `Intervención SENASA (${rec.senasaPct}%)` }] : []),
+        { color: '#EF4444', label: `Paradas / Incidencias (${rec.incidentPct}%)` }
+      ];
+
+      let legX = 72;
+      const legY = chart1Y + 158;
+      legendItems.forEach(item => {
+        roundRectPath(ctx, legX, legY - 14, 18, 18, 5);
+        ctx.fillStyle = item.color;
+        ctx.fill();
+
+        ctx.fillStyle = '#334155';
+        ctx.font = `700 16px ${fontSans}`;
+        ctx.fillText(item.label, legX + 26, legY + 1);
+        legX += ctx.measureText(item.label).width + 64;
+      });
+
+      // 4B. GRÁFICO 2: COMPARATIVA EN MINUTOS + RENDIMIENTO PALLETS/HORA
+      const chart2Y = 672;
+      const chart2H = 268;
+      const leftCardW = 630;
+      const rightCardW = W - 88 - leftCardW - 20;
+
+      // Tarjeta Izquierda: Barras horizontales comparativas en minutos
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, 44, chart2Y, leftCardW, chart2H, 16);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+      roundRectPath(ctx, 44, chart2Y, leftCardW, chart2H, 16);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 17px ${fontSans}`;
+      ctx.fillText('COMPARATIVA DE BLOQUES (MINUTOS)', 70, chart2Y + 36);
+
+      const minTotal = +(rec.totalMs / 60000).toFixed(1);
+      const minEstiba = +(rec.estibaMs / 60000).toFixed(1);
+      const minSenasa = +(rec.senasaMs / 60000).toFixed(1);
+      const minIncident = +(rec.incidentMs / 60000).toFixed(1);
+      const maxMin = Math.max(minTotal, 1);
+
+      const compBars = [
+        { label: 'Total General', mins: minTotal, color: '#0284C7' },
+        { label: 'Estiba Neta', mins: minEstiba, color: '#10B981' },
+        ...(rec.hasSensor ? [{ label: 'SENASA', mins: minSenasa, color: '#F59E0B' }] : []),
+        { label: 'Incidencias', mins: minIncident, color: '#EF4444' }
+      ];
+
+      const rowSpacing = compBars.length === 4 ? 46 : 58;
+      compBars.forEach((b, i) => {
+        const ry = chart2Y + 66 + i * rowSpacing;
+        ctx.fillStyle = '#475569';
+        ctx.font = `700 15px ${fontSans}`;
+        ctx.fillText(b.label, 70, ry + 18);
+
+        const trackX = 195;
+        const trackW = 310;
+        roundRectPath(ctx, trackX, ry, trackW, 24, 7);
+        ctx.fillStyle = '#F1F5F9';
+        ctx.fill();
+
+        const fillW = Math.max(b.mins > 0 ? 10 : 0, (b.mins / maxMin) * trackW);
+        if (fillW > 0) {
+          roundRectPath(ctx, trackX, ry, fillW, 24, 7);
+          ctx.fillStyle = b.color;
+          ctx.fill();
+        }
+
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `800 15px ${fontMono}`;
+        ctx.fillText(`${b.mins.toFixed(1)} min`, trackX + trackW + 14, ry + 18);
+      });
+
+      // Tarjeta Derecha: Indicadores de Productividad de Estiba
+      const rx = 44 + leftCardW + 20;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, rx, chart2Y, rightCardW, chart2H, 16);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+      roundRectPath(ctx, rx, chart2Y, rightCardW, chart2H, 16);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 17px ${fontSans}`;
+      ctx.fillText('PRODUCTIVIDAD', rx + 24, chart2Y + 36);
+
+      const palletsPerHour = rec.estibaMs > 0 ? (rec.pallets / (rec.estibaMs / 3600000)).toFixed(1) : '0.0';
+
+      // Sub-caja 1: Pallets / Hora
+      roundRectPath(ctx, rx + 22, chart2Y + 56, rightCardW - 44, 86, 12);
+      ctx.fillStyle = '#F0FDF4';
+      ctx.fill();
+      ctx.strokeStyle = '#BBF7D0';
+      ctx.stroke();
+
+      ctx.fillStyle = '#15803D';
+      ctx.font = `700 13px ${fontSans}`;
+      ctx.fillText('VELOCIDAD NETA DE CARGA', rx + 36, chart2Y + 80);
+
+      ctx.fillStyle = '#059669';
+      ctx.font = `800 32px ${fontMono}`;
+      ctx.fillText(`${palletsPerHour} plt/h`, rx + 36, chart2Y + 122);
+
+      // Sub-caja 2: Minutos / Pallet
+      roundRectPath(ctx, rx + 22, chart2Y + 156, rightCardW - 44, 86, 12);
+      ctx.fillStyle = '#EFF6FF';
+      ctx.fill();
+      ctx.strokeStyle = '#BFDBFE';
+      ctx.stroke();
+
+      ctx.fillStyle = '#1D4ED8';
+      ctx.font = `700 13px ${fontSans}`;
+      ctx.fillText('TIEMPO PROMEDIO / PALLET', rx + 36, chart2Y + 180);
+
+      ctx.fillStyle = '#0284C7';
+      ctx.font = `800 32px ${fontMono}`;
+      ctx.fillText(`${rec.minPerPallet} min`, rx + 36, chart2Y + 222);
+
+      // 5. SECCIÓN INFERIOR: EQUIPO OPERATIVO + DETALLE DE INCIDENCIAS / EVENTOS
+      const bottomY = 964;
+      const bottomH = 310;
+      const teamW = 390;
+      const logW = W - 88 - teamW - 20;
+
+      // Tarjeta Izquierda: Equipo Operativo Asignado
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, 44, bottomY, teamW, bottomH, 16);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+      roundRectPath(ctx, 44, bottomY, teamW, bottomH, 16);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 17px ${fontSans}`;
+      ctx.fillText('PERSONAL ASIGNADO', 68, bottomY + 36);
+
+      ctx.fillStyle = '#64748B';
+      ctx.font = `700 13px ${fontSans}`;
+      ctx.fillText(`ESTIBADORES / OPERADORES (${rec.operators.length})`, 68, bottomY + 68);
+
+      let opY = bottomY + 94;
+      rec.operators.forEach((op, idx) => {
+        roundRectPath(ctx, 68, opY - 20, teamW - 48, 34, 8);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fill();
+        ctx.fillStyle = '#0F172A';
+        ctx.font = `700 15px ${fontSans}`;
+        ctx.fillText(`${idx + 1}. ${op}`, 80, opY + 2);
+        opY += 42;
+      });
+
+      if (rec.hasSensor) {
+        const insY = Math.max(opY + 12, bottomY + 216);
+        ctx.fillStyle = '#D97706';
+        ctx.font = `800 13px ${fontSans}`;
+        ctx.fillText('INSPECTOR SENASA', 68, insY);
+
+        roundRectPath(ctx, 68, insY + 10, teamW - 48, 36, 8);
+        ctx.fillStyle = '#FFFBEB';
+        ctx.fill();
+        ctx.strokeStyle = '#FDE68A';
+        ctx.stroke();
+        ctx.fillStyle = '#92400E';
+        ctx.font = `700 15px ${fontSans}`;
+        ctx.fillText(rec.senasaInspector || 'No registrado', 80, insY + 33);
+      }
+
+      // Tarjeta Derecha: Bitácora de Incidencias e Intervenciones
+      const lx = 44 + teamW + 20;
+      ctx.save();
+      ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+      ctx.shadowBlur = 10;
+      ctx.shadowOffsetY = 3;
+      roundRectPath(ctx, lx, bottomY, logW, bottomH, 16);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.restore();
+      roundRectPath(ctx, lx, bottomY, logW, bottomH, 16);
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = `800 17px ${fontSans}`;
+      ctx.fillText('BITÁCORA DE PARADAS E INTERVENCIONES', lx + 24, bottomY + 36);
+
+      const specialEvents = (rec.events || []).filter(e => e.type === 'SENASA_START' || e.type === 'INCIDENT_START');
+
+      if (specialEvents.length === 0) {
+        roundRectPath(ctx, lx + 24, bottomY + 62, logW - 48, 72, 12);
+        ctx.fillStyle = '#F0FDF4';
+        ctx.fill();
+        ctx.strokeStyle = '#BBF7D0';
+        ctx.stroke();
+
+        ctx.fillStyle = '#15803D';
+        ctx.font = `800 16px ${fontSans}`;
+        ctx.fillText('✓ Operación fluida sin incidencias registradas', lx + 44, bottomY + 103);
+      } else {
+        let evY = bottomY + 58;
+        const maxVisible = 4;
+        specialEvents.slice(0, maxVisible).forEach(ev => {
+          const isSenasa = ev.type === 'SENASA_START';
+          roundRectPath(ctx, lx + 24, evY, logW - 48, 52, 10);
+          ctx.fillStyle = isSenasa ? '#FFFBEB' : '#FEF2F2';
+          ctx.fill();
+          ctx.strokeStyle = isSenasa ? '#FDE68A' : '#FECACA';
+          ctx.stroke();
+
+          // Pill duración a la derecha
+          const durText = formatDurationHuman(ev.durationMs);
+          ctx.font = `800 13px ${fontMono}`;
+          const durW = ctx.measureText(durText).width + 20;
+          roundRectPath(ctx, lx + logW - 36 - durW, evY + 12, durW, 28, 7);
+          ctx.fillStyle = isSenasa ? '#F59E0B' : '#EF4444';
+          ctx.fill();
+          ctx.fillStyle = isSenasa ? '#0F172A' : '#FFFFFF';
+          ctx.fillText(durText, lx + logW - 36 - durW + 10, evY + 30);
+
+          // Texto del evento
+          ctx.fillStyle = '#1E293B';
+          ctx.font = `700 14px ${fontSans}`;
+          const cleanText = ev.reason || ev.label;
+          drawWrappedText(ctx, cleanText, lx + 38, evY + 23, logW - 95 - durW, 18, 2);
+
+          evY += 60;
+        });
+
+        if (specialEvents.length > maxVisible) {
+          ctx.fillStyle = '#64748B';
+          ctx.font = `700 13px ${fontSans}`;
+          ctx.fillText(`+ ${specialEvents.length - maxVisible} evento(s) adicional(es) registrado(s)`, lx + 26, evY + 12);
+        }
+      }
+
+      // 6. PIE DE PÁGINA DISCRETO
+      ctx.fillStyle = '#64748B';
+      ctx.font = `600 14px ${fontSans}`;
+      const footerText = 'Generado por Control de Tiempos de Estiba • Despacho Agroexportación';
+      const fw = ctx.measureText(footerText).width;
+      ctx.fillText(footerText, (W - fw) / 2, H - 28);
+
+      // Actualizar vista previa <img>
+      const dataUrl = canvas.toDataURL('image/png');
+      document.getElementById('powerbi-preview-img').src = dataUrl;
+    }
+
+    function downloadPowerBIImage() {
+      if (!currentPowerBIRecord) return;
+      const canvas = document.getElementById('powerbi-canvas');
+      const qaraVal = currentPowerBIRecord.qara || 'SN';
+      const fileName = `Reporte_BI_QARA_${qaraVal}_${currentPowerBIRecord.container}.png`;
+
+      const link = document.createElement('a');
+      link.download = fileName;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast('Reporte Power BI descargado en PNG', '📊');
+    }
+
+    async function sharePowerBIImage() {
+      if (!currentPowerBIRecord) return;
+      const canvas = document.getElementById('powerbi-canvas');
+      const qaraVal = currentPowerBIRecord.qara || 'SN';
+      const fileName = `Reporte_BI_QARA_${qaraVal}_${currentPowerBIRecord.container}.png`;
+
+      canvas.toBlob(async (blob) => {
+        if (!blob) {
+          downloadPowerBIImage();
+          return;
+        }
+        const file = new File([blob], fileName, { type: 'image/png' });
+
+        if (navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({
+              files: [file],
+              title: `Reporte Estiba - QARA ${qaraVal}`,
+              text: `Reporte de Tiempos de Estiba | Contenedor ${currentPowerBIRecord.container} | QARA ${qaraVal}`
+            });
+            showToast('Imagen compartida exitosamente', '📤');
+          } catch (err) {
+            if (err.name !== 'AbortError') {
+              downloadPowerBIImage();
+            }
+          }
+        } else {
+          // Fallback automático a descarga si el navegador de escritorio no soporta Web Share con archivos
+          downloadPowerBIImage();
+          showToast('Imagen descargada (lista para adjuntar en WhatsApp)', '📲');
+        }
+      }, 'image/png');
+    }
+  </script>
+</body>
+</html>

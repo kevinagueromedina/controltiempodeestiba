@@ -29,33 +29,16 @@
     }
   </script>
   <style>
-    .tabular-nums {
-      font-variant-numeric: tabular-nums;
-    }
-    /* Evitar zoom accidental en inputs móviles */
-    input, select, textarea {
-      font-size: 16px !important;
-    }
-    /* Animación sutil de pulso para estado activo */
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    input, select, textarea { font-size: 16px !important; }
     @keyframes pulse-border {
       0%, 100% { opacity: 1; }
       50% { opacity: 0.45; }
     }
-    .animate-pulse-fast {
-      animation: pulse-border 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-    }
-    /* Custom scrollbar limpio */
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #0f172a;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #334155;
-      border-radius: 9999px;
-    }
+    .animate-pulse-fast { animation: pulse-border 1.4s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
@@ -65,7 +48,6 @@
     <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-md shadow-blue-950/50 border border-blue-400/20 shrink-0">
-          <!-- Icono Arándano / Cadena de Frío -->
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
           </svg>
@@ -76,7 +58,6 @@
         </div>
       </div>
 
-      <!-- Navegación rápida entre Despacho Actual e Historial -->
       <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
         <button id="nav-active-btn" onclick="switchTab('active')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow">
           Operación
@@ -110,7 +91,7 @@
         <div class="flex items-center justify-between">
           <div>
             <h2 class="text-lg font-bold text-white">Nuevo Despacho de Contenedor</h2>
-            <p class="text-xs text-slate-400">Configura los parámetros antes de abrir puertas</p>
+            <p class="text-xs text-slate-400">Configura los parámetros antes de iniciar</p>
           </div>
           <button type="button" onclick="loadDemoData()" class="text-xs font-semibold text-blue-400 hover:text-blue-300 bg-blue-950/50 hover:bg-blue-900/50 border border-blue-800/60 px-3 py-1.5 rounded-xl transition active:scale-95">
             ⚡ Cargar Demo
@@ -127,8 +108,10 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label for="input-container" class="block text-xs font-semibold text-slate-300 mb-1.5">N° Contenedor *</label>
-              <input id="input-container" type="text" placeholder="Ej. MNBU1234567" uppercase
+              <input id="input-container" type="text" placeholder="Ej. MNBU1234567" maxlength="15"
+                oninput="validateContainerInput(this.value)"
                 class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold uppercase placeholder:text-slate-600 outline-none transition" />
+              <p id="container-validation-msg" class="text-[11px] text-slate-500 mt-1 hidden"></p>
             </div>
             <div>
               <label for="input-qara" class="block text-xs font-semibold text-slate-300 mb-1.5">QARA (N° Despacho)</label>
@@ -148,11 +131,11 @@
           </div>
         </div>
 
-        <!-- Tarjeta 2: Equipo de Carga y Protocolo de Frío -->
+        <!-- Tarjeta 2: Equipo de Carga, Protocolo de Frío y Etapas Opcionales -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 sm:p-5 space-y-5 shadow-lg">
           <div class="flex items-center gap-2 border-b border-slate-800 pb-2.5">
             <span class="w-6 h-6 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center text-xs font-extrabold">2</span>
-            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Equipo y Protocolo de Frío</h3>
+            <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Equipo, Protocolo y Etapas Opcionales</h3>
           </div>
 
           <!-- Equipo de carga -->
@@ -206,6 +189,54 @@
               </button>
             </div>
           </div>
+
+          <!-- CONTROLES DE TIEMPO OPCIONALES (SEGURIDAD PATRIMONIAL Y CORTINA) -->
+          <div class="pt-3 border-t border-slate-800/90 space-y-2.5">
+            <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Controles de Tiempo Adicionales (Opcionales)</label>
+
+            <!-- Casillero 1: Inspección Contenedor (Seguridad Patrimonial) -->
+            <label for="chk-security-inspection" id="box-security-option"
+              class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-indigo-500/60 cursor-pointer transition select-none">
+              <input id="chk-security-inspection" type="checkbox" onchange="toggleOptionalStages()"
+                class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500/30 cursor-pointer accent-indigo-500" />
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-slate-100">🛡️ Inspección de Contenedor (Seguridad Patrimonial)</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60">Al inicio</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Inicia el cronómetro con la revisión física de Seguridad Patrimonial. Al terminar pasa a Espera Pre-Estiba antes de cargar.</p>
+              </div>
+            </label>
+
+            <!-- Campos Agentes Seguridad Patrimonial (2 casilleros visibles si está marcado) -->
+            <div id="security-agent-wrapper" class="hidden pl-3 border-l-2 border-indigo-500/60 space-y-2.5">
+              <div>
+                <label for="input-security-agent-1" class="block text-xs font-semibold text-indigo-300 mb-1">Inspector de Seguridad Patrimonial #1 (Opcional)</label>
+                <input id="input-security-agent-1" list="saved-security-datalist" type="text" placeholder="Nombre del inspector de seguridad #1..."
+                  class="w-full bg-slate-950 border border-indigo-800/70 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-white text-sm placeholder:text-slate-600 outline-none transition" />
+              </div>
+              <div>
+                <label for="input-security-agent-2" class="block text-xs font-semibold text-indigo-300 mb-1">Inspector de Seguridad Patrimonial #2 (Opcional)</label>
+                <input id="input-security-agent-2" list="saved-security-datalist" type="text" placeholder="Nombre del inspector de seguridad #2..."
+                  class="w-full bg-slate-950 border border-indigo-800/70 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-white text-sm placeholder:text-slate-600 outline-none transition" />
+              </div>
+              <datalist id="saved-security-datalist"></datalist>
+            </div>
+
+            <!-- Casillero 2: Colocación de Cortina -->
+            <label for="chk-curtain-placement" id="box-curtain-option"
+              class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-purple-500/60 cursor-pointer transition select-none">
+              <input id="chk-curtain-placement" type="checkbox" onchange="toggleOptionalStages()"
+                class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 text-purple-500 focus:ring-purple-500/30 cursor-pointer accent-purple-500" />
+              <div class="flex-1">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-slate-100">🪟 Colocación de Cortina (Térmica / Aire)</span>
+                  <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60">Al final</span>
+                </div>
+                <p class="text-[11px] text-slate-400 mt-0.5">Habilita un cronómetro específico al terminar de estibar para medir la instalación de la cortina.</p>
+              </div>
+            </label>
+          </div>
         </div>
 
         <!-- Tarjeta 3: Personal Asignado -->
@@ -221,16 +252,13 @@
             </button>
           </div>
 
-          <!-- Lista dinámica de Operadores (1 a 3) -->
-          <div id="operators-list" class="space-y-2.5">
-            <!-- Renderizado por JS -->
-          </div>
+          <div id="operators-list" class="space-y-2.5"></div>
           <datalist id="saved-operators-datalist"></datalist>
 
-          <!-- Campo Inspector SENASA (Visible solo cuando Con Sensor está activo) -->
+          <!-- Campo Inspector SENASA -->
           <div id="senasa-inspector-wrapper" class="hidden pt-2 border-t border-slate-800/80">
             <label for="input-senasa-inspector" class="block text-xs font-bold text-cyan-400 mb-1.5 flex items-center gap-1.5">
-              <span>🛡️ Inspector de SENASA Asignado</span>
+              <span>🌡️ Inspector de SENASA Asignado</span>
             </label>
             <input id="input-senasa-inspector" list="saved-senasa-datalist" type="text" placeholder="Nombre del inspector SENASA..."
               class="w-full bg-slate-950 border border-cyan-800/70 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 rounded-xl px-3.5 py-3 text-white font-medium placeholder:text-slate-600 outline-none transition" />
@@ -239,13 +267,13 @@
         </div>
 
         <!-- BOTÓN PRINCIPAL DE INICIO -->
-        <button type="button" onclick="startDispatch()"
+        <button type="button" id="btn-start-dispatch" onclick="startDispatch()"
           class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/50 border border-emerald-400/30 flex items-center justify-center gap-3 transition transform active:scale-[0.98]">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
             <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
-          <span>INICIAR CARGA / APERTURA PUERTAS</span>
+          <span id="btn-start-label">INICIAR CARGA / APERTURA PUERTAS</span>
         </button>
       </section>
 
@@ -261,7 +289,7 @@
               <span id="live-container-code" class="font-mono font-extrabold text-lg sm:text-xl text-white tracking-tight">MNBU0000000</span>
               <span id="live-qara-badge" class="bg-slate-800 text-slate-300 font-mono text-xs font-bold px-2 py-0.5 rounded-lg border border-slate-700">QARA: ---</span>
             </div>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-400 mt-1">
+            <div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-slate-400 mt-1">
               <span id="live-equip-badge" class="font-semibold text-blue-400">🚜 Montacargas</span>
               <span>•</span>
               <span id="live-pallets-badge">20 Pallets</span>
@@ -270,7 +298,6 @@
             </div>
           </div>
 
-          <!-- Estado actual dinámico -->
           <div id="live-status-pill" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center gap-2">
             <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-fast"></span>
             <span id="live-status-text" class="text-xs font-extrabold uppercase tracking-wider text-emerald-300">ESTIBA ACTIVA</span>
@@ -280,7 +307,7 @@
         <!-- 1. CRONÓMETRO PRINCIPAL: TIEMPO TOTAL GENERAL -->
         <div class="bg-gradient-to-b from-slate-900 to-slate-925 border border-slate-800 rounded-2xl p-4 sm:p-5 text-center shadow-xl relative overflow-hidden">
           <div class="flex items-center justify-between text-xs text-slate-400 mb-1">
-            <span class="font-bold uppercase tracking-wider text-slate-300">⏱️ Tiempo Total General (Puerta Abierta)</span>
+            <span class="font-bold uppercase tracking-wider text-slate-300">⏱️ Tiempo Total Operación</span>
             <span class="font-mono bg-slate-800/80 px-2 py-0.5 rounded-md text-slate-300">Inicio: <strong id="live-start-clock" class="text-white">--:--:--</strong></span>
           </div>
           <div id="timer-total" class="font-mono font-extrabold text-4xl sm:text-5xl text-white tabular-nums tracking-tight my-1">
@@ -289,9 +316,34 @@
           <p class="text-[11px] text-slate-400">Corre de forma continua hasta el cierre final de puertas</p>
         </div>
 
-        <!-- 2, 3 y 4. TARJETAS DE TIEMPOS PARCIALES -->
+        <!-- TARJETAS DE TIEMPOS PARCIALES (SOLO LECTURA VISUAL) -->
         <div id="subtimers-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <!-- Cronómetro 2: Estiba Neta -->
+
+          <!-- Cronómetro Seguridad Patrimonial (Opcional al inicio) -->
+          <div id="card-timer-security" class="hidden bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-400">🛡️ Insp. Seg. Patrimonial</span>
+              <span id="badge-security-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">En curso</span>
+            </div>
+            <div id="timer-security" class="font-mono font-extrabold text-3xl text-indigo-300 tabular-nums my-1">
+              00:00:00
+            </div>
+            <p class="text-[11px] text-slate-400 truncate" id="live-security-summary">Seguridad Patrimonial</p>
+          </div>
+
+          <!-- Cronómetro Espera Pre-Estiba / Liberación -->
+          <div id="card-timer-prewait" class="hidden bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-orange-400">⏳ Espera Pre-Estiba</span>
+              <span id="badge-prewait-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">En espera</span>
+            </div>
+            <div id="timer-prewait" class="font-mono font-extrabold text-3xl text-orange-300 tabular-nums my-1">
+              00:00:00
+            </div>
+            <p class="text-[11px] text-slate-400 truncate" id="live-prewait-summary">Calibración / Calidad / Fruta</p>
+          </div>
+
+          <!-- Cronómetro Estiba Neta -->
           <div id="card-timer-estiba" class="bg-slate-900 border-2 border-emerald-500/60 rounded-2xl p-4 transition-all">
             <div class="flex items-center justify-between mb-1">
               <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-400">📦 Tiempo Neto Estiba</span>
@@ -303,7 +355,7 @@
             <p class="text-[11px] text-slate-400 truncate" id="live-operators-summary">Personal: ---</p>
           </div>
 
-          <!-- Cronómetro 3: Intervención SENASA (Solo visible si Con Sensor) -->
+          <!-- Cronómetro Intervención SENASA (Opcional si Con Sensor) -->
           <div id="card-timer-senasa" class="hidden bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all">
             <div class="flex items-center justify-between mb-1">
               <span class="text-xs font-extrabold uppercase tracking-wider text-cyan-400">🌡️ Tiempo SENASA</span>
@@ -315,7 +367,19 @@
             <p class="text-[11px] text-slate-400 truncate" id="live-senasa-summary">Inspector: ---</p>
           </div>
 
-          <!-- Cronómetro 4: Incidencias / Paradas -->
+          <!-- Cronómetro Colocación de Cortina (Opcional al final) -->
+          <div id="card-timer-curtain" class="hidden bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-purple-400">🪟 Colocación Cortina</span>
+              <span id="badge-curtain-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Pendiente</span>
+            </div>
+            <div id="timer-curtain" class="font-mono font-extrabold text-3xl text-purple-300 tabular-nums my-1">
+              00:00:00
+            </div>
+            <p class="text-[11px] text-slate-400 truncate">Etapa final pre-cierre</p>
+          </div>
+
+          <!-- Cronómetro Incidencias / Paradas -->
           <div id="card-timer-incident" class="bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all sm:col-span-2">
             <div class="flex items-center justify-between">
               <div>
@@ -328,7 +392,7 @@
                 </div>
               </div>
               <div class="text-right text-[11px] text-slate-400 max-w-[140px]">
-                Pausa automáticamente la estiba neta
+                Pausa la etapa en curso
               </div>
             </div>
           </div>
@@ -337,7 +401,80 @@
         <!-- BOTONES DE ACCIÓN OPERATIVA EN RAMPA -->
         <div class="space-y-3 pt-1">
 
-          <!-- Botón Acción SENASA (Solo si tiene sensor) -->
+          <!-- Botón Acción SEGURIDAD PATRIMONIAL (Solo visible mientras Seguridad está inspeccionando) -->
+          <div id="action-security-wrapper" class="hidden">
+            <button type="button" id="btn-toggle-security" onclick="finishSecurityInspection()"
+              class="w-full py-4 px-5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 border-2 border-indigo-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🛡️</span>
+                <div class="text-left">
+                  <div id="btn-security-title">FINALIZAR INSP. SEGURIDAD PATRIMONIAL</div>
+                  <div id="btn-security-sub" class="text-xs font-semibold text-slate-900/85">Cierra inspección y pasa a Espera Pre-Estiba antes de cargar</div>
+                </div>
+              </div>
+              <span id="btn-security-pill" class="bg-slate-950 text-indigo-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Finalizar</span>
+            </button>
+          </div>
+
+          <!-- PANEL ESPECIAL CUANDO ESTÁ EN ESPERA PRE-ESTIBA (Desaparece al iniciar la estiba) -->
+          <div id="action-prewait-panel" class="hidden bg-orange-950/35 border-2 border-orange-500/70 rounded-2xl p-4 space-y-3 shadow-xl">
+            <div class="flex items-center justify-between gap-2">
+              <div>
+                <h4 class="text-sm font-extrabold text-orange-300 flex items-center gap-1.5">
+                  <span>⏳ Tiempo Muerto Pre-Estiba Corriendo</span>
+                </h4>
+                <p class="text-xs text-slate-300">La estiba aún no inicia. Marca el motivo si deseas registrarlo o inicia la carga apenas entre el 1er pallet:</p>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="tagPreWaitReason('Calibración de sensores')"
+                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+                🌡️ Calibración sensores
+              </button>
+              <button type="button" onclick="tagPreWaitReason('Inspección de fruta SENASA')"
+                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+                🫐 Insp. fruta SENASA
+              </button>
+              <button type="button" onclick="tagPreWaitReason('Observación de Calidad')"
+                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+                🔍 Observación Calidad
+              </button>
+              <button type="button" onclick="tagPreWaitReason('Carga aún no lista')"
+                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+                📦 Carga aún no lista
+              </button>
+            </div>
+
+            <button type="button" onclick="startActualEstibaFromWait()"
+              class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl border border-emerald-200 transition active:scale-[0.98]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">📦</span>
+                <div class="text-left">
+                  <div>INICIAR ESTIBA DE PALLETS</div>
+                  <div class="text-xs font-bold text-slate-950/80">Cierra la espera previa y arranca el Tiempo Neto Estiba</div>
+                </div>
+              </div>
+              <span class="bg-slate-950 text-emerald-300 font-extrabold text-xs px-3 py-1.5 rounded-lg uppercase">Arrancar</span>
+            </button>
+          </div>
+
+          <!-- Botón para reanudar estiba si el usuario finalizó cortina pero necesita volver a estibar -->
+          <div id="action-resume-estiba-wrapper" class="hidden">
+            <button type="button" onclick="resumeEstibaFromReady()"
+              class="w-full py-3.5 px-5 rounded-2xl bg-emerald-950/80 hover:bg-emerald-900/90 border-2 border-emerald-500/70 text-emerald-200 font-extrabold text-sm flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+              <div class="flex items-center gap-3">
+                <span class="text-xl">📦</span>
+                <div class="text-left">
+                  <div>REANUDAR ESTIBA DE PALLETS</div>
+                  <div class="text-xs font-normal text-emerald-300/80">Usa esto solo si necesitas cargar pallets adicionales antes de cerrar</div>
+                </div>
+              </div>
+              <span class="bg-emerald-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Reanudar</span>
+            </button>
+          </div>
+
+          <!-- Botón Acción SENASA -->
           <div id="action-senasa-wrapper" class="hidden">
             <button type="button" id="btn-toggle-senasa" onclick="toggleSenasa()"
               class="w-full py-4 px-5 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900/90 border-2 border-cyan-500/70 text-cyan-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
@@ -345,7 +482,7 @@
                 <span class="text-2xl">🌡️</span>
                 <div class="text-left">
                   <div id="btn-senasa-title">INICIAR INTERVENCIÓN SENASA (Sensores)</div>
-                  <div id="btn-senasa-sub" class="text-xs font-normal text-cyan-300/80">Pausa la estiba mientras colocan sondas</div>
+                  <div id="btn-senasa-sub" class="text-xs font-normal text-cyan-300/80">Pausa la etapa actual mientras colocan sondas</div>
                 </div>
               </div>
               <span class="bg-cyan-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Activar</span>
@@ -365,9 +502,24 @@
             <span id="btn-incident-pill" class="bg-amber-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Pausar</span>
           </button>
 
+          <!-- Botón Acción COLOCACIÓN DE CORTINA -->
+          <div id="action-curtain-wrapper" class="hidden">
+            <button type="button" id="btn-toggle-curtain" onclick="toggleCurtainPlacement()"
+              class="w-full py-4 px-5 rounded-2xl bg-purple-950/80 hover:bg-purple-900/90 border-2 border-purple-500/70 text-purple-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+              <div class="flex items-center gap-3">
+                <span class="text-2xl">🪟</span>
+                <div class="text-left">
+                  <div id="btn-curtain-title">INICIAR COLOCACIÓN DE CORTINA</div>
+                  <div id="btn-curtain-sub" class="text-xs font-normal text-purple-300/80">Detiene estiba para instalar cortina final</div>
+                </div>
+              </div>
+              <span id="btn-curtain-pill" class="bg-purple-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Iniciar</span>
+            </button>
+          </div>
+
         </div>
 
-        <!-- BITÁCORA EN VIVO (LÍNEA DE TIEMPO) -->
+        <!-- BITÁCORA EN VIVO -->
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3">
           <div class="flex items-center justify-between border-b border-slate-800 pb-2">
             <h3 class="text-xs font-bold uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
@@ -376,14 +528,12 @@
             <span id="log-count" class="text-xs font-mono text-slate-400">0 hitos</span>
           </div>
 
-          <div id="live-timeline" class="space-y-2.5 max-h-60 overflow-y-auto pr-1">
-            <!-- Eventos cronológicos -->
-          </div>
+          <div id="live-timeline" class="space-y-2.5 max-h-60 overflow-y-auto pr-1"></div>
         </div>
 
         <!-- BOTÓN FINALIZAR DESPACHO -->
         <div class="pt-2">
-          <button type="button" onclick="openConfirmCloseModal()"
+          <button type="button" id="btn-main-close-doors" onclick="openConfirmCloseModal()"
             class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-rose-950/50 border border-rose-400/30 flex items-center justify-center gap-3 transition active:scale-[0.98]">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
@@ -414,12 +564,11 @@
             </div>
           </div>
 
-          <!-- KPI Principal: Tiempo Total vs Estiba Neta -->
           <div class="grid grid-cols-2 gap-3">
             <div class="bg-slate-950/90 border border-slate-800 rounded-xl p-3.5">
-              <span class="text-[11px] font-bold uppercase text-slate-400 block">Tiempo Total General</span>
+              <span class="text-[11px] font-bold uppercase text-slate-400 block">Tiempo Total Operación</span>
               <span id="sum-total-time" class="font-mono font-extrabold text-xl sm:text-2xl text-white tabular-nums mt-1 block">00:00:00</span>
-              <span class="text-[11px] text-slate-500">Puerta abierta total</span>
+              <span class="text-[11px] text-slate-500">Ciclo completo registrado</span>
             </div>
 
             <div class="bg-slate-950/90 border border-emerald-900/60 rounded-xl p-3.5">
@@ -429,7 +578,6 @@
             </div>
           </div>
 
-          <!-- KPIs Secundarios: Ritmo por Pallet, SENASA e Incidencias -->
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div class="bg-slate-950/70 border border-slate-800/90 rounded-xl p-3">
               <span class="text-[11px] font-semibold text-slate-400 block">Ritmo Promedio Estiba</span>
@@ -447,11 +595,33 @@
             </div>
           </div>
 
+          <!-- KPIs Opcionales (Seguridad Patrimonial, Espera Pre-Estiba y Cortina) -->
+          <div id="sum-optional-kpis-row" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div id="sum-security-card" class="hidden bg-slate-950/70 border border-indigo-900/50 rounded-xl p-3">
+              <span class="text-[11px] font-semibold text-indigo-400 block">🛡️ Insp. Seg. Patrimonial</span>
+              <span id="sum-security-time" class="font-mono font-bold text-base text-indigo-300 mt-0.5 block">00:00:00 (0%)</span>
+            </div>
+
+            <div id="sum-prewait-card" class="hidden bg-slate-950/70 border border-orange-900/50 rounded-xl p-3">
+              <span class="text-[11px] font-semibold text-orange-400 block">⏳ Espera Pre-Estiba</span>
+              <span id="sum-prewait-time" class="font-mono font-bold text-base text-orange-300 mt-0.5 block">00:00:00 (0%)</span>
+            </div>
+
+            <div id="sum-curtain-card" class="hidden bg-slate-950/70 border border-purple-900/50 rounded-xl p-3">
+              <span class="text-[11px] font-semibold text-purple-400 block">🪟 Colocación Cortina</span>
+              <span id="sum-curtain-time" class="font-mono font-bold text-base text-purple-300 mt-0.5 block">00:00:00 (0%)</span>
+            </div>
+          </div>
+
           <!-- Equipo Humano Participante -->
           <div class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-1.5 text-xs">
             <div class="flex flex-wrap justify-between gap-2">
               <span class="text-slate-400 font-semibold">Personal de Estiba:</span>
               <span id="sum-operators" class="text-white font-bold text-right">---</span>
+            </div>
+            <div id="sum-security-person-row" class="hidden flex flex-wrap justify-between gap-2 pt-1 border-t border-slate-800/70">
+              <span class="text-indigo-400 font-semibold">Inspectores Seg. Patrimonial:</span>
+              <span id="sum-security-agent" class="text-indigo-200 font-bold text-right">---</span>
             </div>
             <div id="sum-senasa-person-row" class="flex flex-wrap justify-between gap-2 pt-1 border-t border-slate-800/70">
               <span class="text-cyan-400 font-semibold">Inspector SENASA:</span>
@@ -459,12 +629,10 @@
             </div>
           </div>
 
-          <!-- Detalle de Incidencias ocurridas -->
+          <!-- Detalle de Etapas e Incidencias ocurridas -->
           <div id="sum-incidents-detail-box" class="bg-slate-950/60 border border-slate-800 rounded-xl p-3.5 space-y-2">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Detalle de Paradas e Intervenciones</h4>
-            <div id="sum-events-list" class="space-y-1.5 text-xs">
-              <!-- Lista de eventos -->
-            </div>
+            <h4 class="text-xs font-bold uppercase tracking-wider text-slate-300">Detalle de Etapas e Intervenciones</h4>
+            <div id="sum-events-list" class="space-y-1.5 text-xs"></div>
           </div>
         </div>
 
@@ -518,9 +686,7 @@
         </div>
       </div>
 
-      <div id="history-list" class="space-y-3">
-        <!-- Renderizado dinámico -->
-      </div>
+      <div id="history-list" class="space-y-3"></div>
     </div>
 
   </main>
@@ -535,7 +701,7 @@
           <span class="text-xl">⚠️</span>
           <div>
             <h3 class="text-base font-extrabold text-white">Registrar Incidencia / Parada</h3>
-            <p class="text-xs text-amber-400">La estiba neta se pausará al iniciar la parada</p>
+            <p class="text-xs text-amber-400">Se pausará la etapa actual mientras dure la parada</p>
           </div>
         </div>
         <button type="button" onclick="closeIncidentModal()" class="w-8 h-8 rounded-full bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center font-bold">✕</button>
@@ -584,12 +750,12 @@
       </div>
 
       <div id="close-warning-active-sub" class="hidden bg-amber-950/60 border border-amber-500/40 rounded-xl p-3 text-xs text-amber-200">
-        ⚠️ Tienes una pausa/intervención activa en este momento; al confirmar se cerrará automáticamente con la hora actual.
+        ⚠️ Tienes una etapa, espera o parada activa en este momento; al confirmar se cerrará automáticamente con la hora actual.
       </div>
 
       <div class="grid grid-cols-2 gap-3 pt-2">
         <button type="button" onclick="closeConfirmCloseModal()" class="py-3.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-sm">
-          Seguir Cargando
+          Seguir Operando
         </button>
         <button type="button" onclick="finalizeDispatch()" class="py-3.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-sm shadow-lg">
           Sí, Cerrar Carga
@@ -632,15 +798,12 @@
         <button type="button" onclick="closePowerBIModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <!-- Contenedor de vista previa de la imagen generada -->
       <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2 flex items-center justify-center max-h-[60vh] overflow-auto">
         <img id="powerbi-preview-img" alt="Vista previa reporte Power BI" class="w-full max-w-md h-auto rounded-xl shadow-lg border border-slate-800" />
       </div>
 
-      <!-- Canvas oculto de alta resolución 1080x1350 -->
-      <canvas id="powerbi-canvas" width="1080" height="1350" class="hidden"></canvas>
+      <canvas id="powerbi-canvas" width="1080" height="1495" class="hidden"></canvas>
 
-      <!-- Botones de acción: Descargar PNG y Compartir directamente -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
         <button type="button" onclick="downloadPowerBIImage()"
           class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
@@ -661,43 +824,46 @@
   <!-- LÓGICA DE LA APLICACIÓN                                   -->
   <!-- ========================================================= -->
   <script>
-    // Claves de almacenamiento en localStorage
     const STORAGE_KEYS = {
-      ACTIVE_SESSION: 'qali_estiba_active_v1',
+      ACTIVE_SESSION: 'qali_estiba_active_v3',
       HISTORY: 'qali_estiba_history_v1',
       SAVED_OPERATORS: 'qali_estiba_operators_v1',
-      SAVED_INSPECTORS: 'qali_estiba_inspectors_v1'
+      SAVED_INSPECTORS: 'qali_estiba_inspectors_v1',
+      SAVED_SECURITY: 'qali_estiba_security_v1'
     };
 
-    // Estado del formulario de configuración
     let setupState = {
       equipment: 'Montacargas',
       hasSensor: false,
+      hasSecurityInspection: false,
+      hasCurtainPlacement: false,
       operators: ['']
     };
 
-    // Estado de la sesión activa (se persiste en localStorage)
-    // phase: 'ESTIBA' | 'SENASA' | 'INCIDENT' | 'CLOSED'
     let activeSession = null;
     let lastClosedReport = null;
     let timerInterval = null;
     let selectedIncidentReason = '';
     let recordToDeleteId = null;
 
-    // ---------------------------------------------------------
-    // INICIALIZACIÓN AL CARGAR LA PÁGINA
-    // ---------------------------------------------------------
     window.onload = function () {
       renderOperatorInputs();
       loadAutocompleteLists();
       updateHistoryBadge();
 
-      // Recuperar sesión activa si el usuario recargó o bloqueó el celular
-      const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION);
+      const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || localStorage.getItem('qali_estiba_active_v2') || localStorage.getItem('qali_estiba_active_v1');
       if (savedActive) {
         try {
           activeSession = JSON.parse(savedActive);
           if (activeSession && activeSession.status === 'RUNNING') {
+            activeSession.hasSecurityInspection = !!activeSession.hasSecurityInspection;
+            activeSession.hasCurtainPlacement = !!activeSession.hasCurtainPlacement;
+            activeSession.securityAccumulatedMs = activeSession.securityAccumulatedMs || 0;
+            activeSession.preWaitAccumulatedMs = activeSession.preWaitAccumulatedMs || 0;
+            activeSession.curtainAccumulatedMs = activeSession.curtainAccumulatedMs || 0;
+            activeSession.securityAgent = activeSession.securityAgent || '';
+            activeSession.previousPhaseBeforeIncident = activeSession.previousPhaseBeforeIncident || 'ESTIBA';
+
             enterLiveMode();
             showToast('Despacho en curso recuperado automáticamente', '🔄');
             return;
@@ -708,9 +874,6 @@
       }
     };
 
-    // ---------------------------------------------------------
-    // UTILIDADES DE FORMATO DE TIEMPO Y FECHA
-    // ---------------------------------------------------------
     function formatDuration(ms) {
       if (!ms || ms < 0) ms = 0;
       const totalSeconds = Math.floor(ms / 1000);
@@ -744,7 +907,6 @@
       return d.toLocaleDateString('es-PE', { day: '2-digit', month: '2-digit', year: 'numeric' });
     }
 
-    // Notificación Toast no intrusiva (reemplaza alert())
     let toastTimeout = null;
     function showToast(message, icon = '✅') {
       const container = document.getElementById('toast-container');
@@ -763,9 +925,6 @@
       }, 3000);
     }
 
-    // ---------------------------------------------------------
-    // NAVEGACIÓN ENTRE PESTAÑAS (OPERACIÓN VS HISTORIAL)
-    // ---------------------------------------------------------
     function switchTab(tab) {
       const viewActive = document.getElementById('view-active');
       const viewHistory = document.getElementById('view-history');
@@ -786,9 +945,35 @@
       }
     }
 
-    // ---------------------------------------------------------
-    // MÓDULO 1: CONFIGURACIÓN DEL DESPACHO
-    // ---------------------------------------------------------
+    function validateContainerInput(rawVal) {
+      const inputEl = document.getElementById('input-container');
+      const msgEl = document.getElementById('container-validation-msg');
+      const clean = rawVal.replace(/[^a-zA-Z0-9]/g, '').toUpperCase();
+      inputEl.value = clean;
+
+      if (!clean) {
+        msgEl.classList.add('hidden');
+        inputEl.classList.remove('border-emerald-500', 'border-amber-500');
+        inputEl.classList.add('border-slate-700');
+        return;
+      }
+
+      msgEl.classList.remove('hidden');
+      const isoRegex = /^[A-Z]{4}\d{7}$/;
+
+      if (isoRegex.test(clean)) {
+        inputEl.classList.remove('border-slate-700', 'border-amber-500');
+        inputEl.classList.add('border-emerald-500');
+        msgEl.className = 'text-[11px] font-semibold text-emerald-400 mt-1';
+        msgEl.textContent = '✓ Formato ISO válido (4 letras + 7 números)';
+      } else {
+        inputEl.classList.remove('border-slate-700', 'border-emerald-500');
+        inputEl.classList.add('border-amber-500');
+        msgEl.className = 'text-[11px] font-medium text-amber-400 mt-1';
+        msgEl.textContent = `Estándar: 4 letras + 7 dígitos (${clean.length}/11)`;
+      }
+    }
+
     function adjustPallets(delta) {
       const input = document.getElementById('input-pallets');
       let val = parseInt(input.value || '20', 10) + delta;
@@ -837,6 +1022,39 @@
         btnNo.className = 'p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700';
         chkNo.className = 'w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-extrabold';
         inspectorWrapper.classList.remove('hidden');
+      }
+    }
+
+    function toggleOptionalStages() {
+      const hasSecurity = document.getElementById('chk-security-inspection').checked;
+      const hasCurtain = document.getElementById('chk-curtain-placement').checked;
+
+      setupState.hasSecurityInspection = hasSecurity;
+      setupState.hasCurtainPlacement = hasCurtain;
+
+      const secBox = document.getElementById('box-security-option');
+      const secAgentWrap = document.getElementById('security-agent-wrapper');
+      const curBox = document.getElementById('box-curtain-option');
+      const startLabel = document.getElementById('btn-start-label');
+
+      if (hasSecurity) {
+        secBox.classList.add('border-indigo-500/80', 'bg-indigo-950/30');
+        secBox.classList.remove('border-slate-800', 'bg-slate-950/70');
+        secAgentWrap.classList.remove('hidden');
+        startLabel.textContent = 'INICIAR INSP. SEGURIDAD PATRIMONIAL';
+      } else {
+        secBox.classList.remove('border-indigo-500/80', 'bg-indigo-950/30');
+        secBox.classList.add('border-slate-800', 'bg-slate-950/70');
+        secAgentWrap.classList.add('hidden');
+        startLabel.textContent = 'INICIAR CARGA / APERTURA PUERTAS';
+      }
+
+      if (hasCurtain) {
+        curBox.classList.add('border-purple-500/80', 'bg-purple-950/30');
+        curBox.classList.remove('border-slate-800', 'bg-slate-950/70');
+      } else {
+        curBox.classList.remove('border-purple-500/80', 'bg-purple-950/30');
+        curBox.classList.add('border-slate-800', 'bg-slate-950/70');
       }
     }
 
@@ -894,8 +1112,7 @@
       }
     }
 
-    // Guardar nombres frecuentes para autocompletado en siguientes turnos
-    function saveFrequentNames(operators, inspector) {
+    function saveFrequentNames(operators, inspector, securityAgents) {
       try {
         let savedOps = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_OPERATORS) || '[]');
         operators.forEach(name => {
@@ -910,6 +1127,15 @@
           if (!savedIns.includes(cleanIns)) savedIns.unshift(cleanIns);
           localStorage.setItem(STORAGE_KEYS.SAVED_INSPECTORS, JSON.stringify(savedIns.slice(0, 20)));
         }
+
+        if (securityAgents && securityAgents.length > 0) {
+          let savedSec = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_SECURITY) || '[]');
+          securityAgents.forEach(agent => {
+            const cleanSec = agent.trim();
+            if (cleanSec && !savedSec.includes(cleanSec)) savedSec.unshift(cleanSec);
+          });
+          localStorage.setItem(STORAGE_KEYS.SAVED_SECURITY, JSON.stringify(savedSec.slice(0, 20)));
+        }
         loadAutocompleteLists();
       } catch (e) {}
     }
@@ -917,23 +1143,26 @@
     function loadAutocompleteLists() {
       try {
         const savedOps = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_OPERATORS) || '[]');
-        const opList = document.getElementById('saved-operators-datalist');
-        opList.innerHTML = savedOps.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+        document.getElementById('saved-operators-datalist').innerHTML = savedOps.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
 
         const savedIns = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_INSPECTORS) || '[]');
-        const insList = document.getElementById('saved-senasa-datalist');
-        insList.innerHTML = savedIns.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+        document.getElementById('saved-senasa-datalist').innerHTML = savedIns.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
+
+        const savedSec = JSON.parse(localStorage.getItem(STORAGE_KEYS.SAVED_SECURITY) || '[]');
+        document.getElementById('saved-security-datalist').innerHTML = savedSec.map(n => `<option value="${n.replace(/"/g, '&quot;')}">`).join('');
       } catch (e) {}
     }
 
-    // ---------------------------------------------------------
-    // INICIAR DESPACHO (TRANSICIÓN A MÓDULO 2)
-    // ---------------------------------------------------------
     function startDispatch() {
       const containerInput = document.getElementById('input-container').value.trim().toUpperCase();
       const qaraInput = document.getElementById('input-qara').value.replace(/\D/g, '').trim();
       const palletsCount = parseInt(document.getElementById('input-pallets').value || '20', 10);
       const inspectorInput = document.getElementById('input-senasa-inspector').value.trim();
+
+      const secAgent1 = document.getElementById('input-security-agent-1').value.trim();
+      const secAgent2 = document.getElementById('input-security-agent-2').value.trim();
+      const securityAgentsList = [secAgent1, secAgent2].filter(Boolean);
+      const securityAgentCombined = securityAgentsList.join(' / ');
 
       if (!containerInput) {
         showToast('Ingresa el N° de Contenedor para iniciar', '⚠️');
@@ -953,9 +1182,30 @@
         return;
       }
 
-      saveFrequentNames(cleanOperators, inspectorInput);
+      saveFrequentNames(cleanOperators, inspectorInput, securityAgentsList);
 
       const now = Date.now();
+      const startWithSecurity = setupState.hasSecurityInspection;
+      const initialPhase = startWithSecurity ? 'SECURITY' : 'ESTIBA';
+
+      const initialEvents = [];
+      if (startWithSecurity) {
+        initialEvents.push({
+          type: 'SECURITY_START',
+          label: `Inicio inspección Seguridad Patrimonial${securityAgentCombined ? ` (${securityAgentCombined})` : ''}`,
+          timestamp: now,
+          durationMs: 0,
+          closed: false
+        });
+      } else {
+        initialEvents.push({
+          type: 'START',
+          label: 'Apertura de puertas e inicio de estiba',
+          timestamp: now,
+          durationMs: 0
+        });
+      }
+
       activeSession = {
         id: 'DSP-' + now,
         status: 'RUNNING',
@@ -964,36 +1214,42 @@
         pallets: palletsCount > 0 ? palletsCount : 20,
         equipment: setupState.equipment,
         hasSensor: setupState.hasSensor,
+        hasSecurityInspection: setupState.hasSecurityInspection,
+        hasCurtainPlacement: setupState.hasCurtainPlacement,
         operators: cleanOperators,
         senasaInspector: setupState.hasSensor ? inspectorInput : '',
+        securityAgent: setupState.hasSecurityInspection ? securityAgentCombined : '',
 
-        // Timestamps y acumuladores (en milisegundos)
         startTime: now,
         lastPhaseChangeTime: now,
-        currentPhase: 'ESTIBA', // 'ESTIBA' | 'SENASA' | 'INCIDENT'
+        currentPhase: initialPhase,
+        previousPhaseBeforeIncident: initialPhase,
+        previousPhaseBeforeSenasa: initialPhase,
 
+        securityAccumulatedMs: 0,
+        preWaitAccumulatedMs: 0,
         estibaAccumulatedMs: 0,
         senasaAccumulatedMs: 0,
+        curtainAccumulatedMs: 0,
         incidentAccumulatedMs: 0,
 
+        activePreWaitReason: '',
         activeIncidentReason: '',
         activeIncidentDetail: '',
         senasaCount: 0,
         incidentCount: 0,
 
-        events: [
-          {
-            type: 'START',
-            label: 'Apertura de puertas e inicio de estiba',
-            timestamp: now,
-            durationMs: 0
-          }
-        ]
+        events: initialEvents
       };
 
       persistActiveSession();
       enterLiveMode();
-      showToast(`Contenedor ${containerInput} iniciado`, '🚀');
+      showToast(
+        startWithSecurity
+          ? `Inspección de Seguridad Patrimonial iniciada (${containerInput})`
+          : `Contenedor ${containerInput} iniciado`,
+        startWithSecurity ? '🛡️' : '🚀'
+      );
     }
 
     function persistActiveSession() {
@@ -1001,18 +1257,16 @@
         localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeSession));
       } else {
         localStorage.removeItem(STORAGE_KEYS.ACTIVE_SESSION);
+        localStorage.removeItem('qali_estiba_active_v2');
+        localStorage.removeItem('qali_estiba_active_v1');
       }
     }
 
-    // ---------------------------------------------------------
-    // MÓDULO 2: PANEL DE CONTROL EN TIEMPO REAL
-    // ---------------------------------------------------------
     function enterLiveMode() {
       document.getElementById('panel-setup').classList.add('hidden');
       document.getElementById('panel-summary').classList.add('hidden');
       document.getElementById('panel-live').classList.remove('hidden');
 
-      // Poblar datos estáticos de cabecera
       const qaraDisplay = activeSession.qara || activeSession.plate || 'S/N';
       document.getElementById('live-container-code').textContent = activeSession.container;
       document.getElementById('live-qara-badge').textContent = `QARA: ${qaraDisplay}`;
@@ -1022,9 +1276,20 @@
       document.getElementById('live-operators-summary').textContent = `Personal: ${activeSession.operators.join(', ')}`;
 
       const sensorBadge = document.getElementById('live-sensor-badge');
+      const cardSecurity = document.getElementById('card-timer-security');
       const cardSenasa = document.getElementById('card-timer-senasa');
       const actionSenasa = document.getElementById('action-senasa-wrapper');
-      const cardIncident = document.getElementById('card-timer-incident');
+      const cardCurtain = document.getElementById('card-timer-curtain');
+      const actionCurtain = document.getElementById('action-curtain-wrapper');
+
+      if (activeSession.hasSecurityInspection) {
+        cardSecurity.classList.remove('hidden');
+        document.getElementById('live-security-summary').textContent = activeSession.securityAgent
+          ? `Insp.: ${activeSession.securityAgent}`
+          : 'Seguridad Patrimonial';
+      } else {
+        cardSecurity.classList.add('hidden');
+      }
 
       if (activeSession.hasSensor) {
         sensorBadge.textContent = '🌡️ Con Sensor (SENASA)';
@@ -1032,13 +1297,19 @@
         cardSenasa.classList.remove('hidden');
         actionSenasa.classList.remove('hidden');
         document.getElementById('live-senasa-summary').textContent = `Inspector: ${activeSession.senasaInspector}`;
-        cardIncident.classList.add('sm:col-span-2');
       } else {
         sensorBadge.textContent = '❄️ Sin Sensor';
         sensorBadge.className = 'font-semibold text-emerald-400';
         cardSenasa.classList.add('hidden');
         actionSenasa.classList.add('hidden');
-        cardIncident.classList.remove('sm:col-span-2');
+      }
+
+      if (activeSession.hasCurtainPlacement) {
+        cardCurtain.classList.remove('hidden');
+        actionCurtain.classList.remove('hidden');
+      } else {
+        cardCurtain.classList.add('hidden');
+        actionCurtain.classList.add('hidden');
       }
 
       updateLivePhaseUI();
@@ -1056,21 +1327,33 @@
       const totalElapsed = now - activeSession.startTime;
       const currentSegmentElapsed = now - activeSession.lastPhaseChangeTime;
 
-      let estibaMs = activeSession.estibaAccumulatedMs;
-      let senasaMs = activeSession.senasaAccumulatedMs;
-      let incidentMs = activeSession.incidentAccumulatedMs;
+      let securityMs = activeSession.securityAccumulatedMs || 0;
+      let preWaitMs = activeSession.preWaitAccumulatedMs || 0;
+      let estibaMs = activeSession.estibaAccumulatedMs || 0;
+      let senasaMs = activeSession.senasaAccumulatedMs || 0;
+      let curtainMs = activeSession.curtainAccumulatedMs || 0;
+      let incidentMs = activeSession.incidentAccumulatedMs || 0;
 
-      if (activeSession.currentPhase === 'ESTIBA') {
+      if (activeSession.currentPhase === 'SECURITY') {
+        securityMs += currentSegmentElapsed;
+      } else if (activeSession.currentPhase === 'PRE_LOAD_WAIT') {
+        preWaitMs += currentSegmentElapsed;
+      } else if (activeSession.currentPhase === 'ESTIBA') {
         estibaMs += currentSegmentElapsed;
       } else if (activeSession.currentPhase === 'SENASA') {
         senasaMs += currentSegmentElapsed;
+      } else if (activeSession.currentPhase === 'CURTAIN') {
+        curtainMs += currentSegmentElapsed;
       } else if (activeSession.currentPhase === 'INCIDENT') {
         incidentMs += currentSegmentElapsed;
       }
 
       document.getElementById('timer-total').textContent = formatDuration(totalElapsed);
+      document.getElementById('timer-security').textContent = formatDuration(securityMs);
+      document.getElementById('timer-prewait').textContent = formatDuration(preWaitMs);
       document.getElementById('timer-estiba').textContent = formatDuration(estibaMs);
       document.getElementById('timer-senasa').textContent = formatDuration(senasaMs);
+      document.getElementById('timer-curtain').textContent = formatDuration(curtainMs);
       document.getElementById('timer-incident').textContent = formatDuration(incidentMs);
     }
 
@@ -1078,6 +1361,17 @@
       const phase = activeSession.currentPhase;
       const pill = document.getElementById('live-status-pill');
       const statusText = document.getElementById('live-status-text');
+
+      const actionSecurity = document.getElementById('action-security-wrapper');
+      const actionPreWaitPanel = document.getElementById('action-prewait-panel');
+      const actionResumeEstiba = document.getElementById('action-resume-estiba-wrapper');
+      const mainCloseBtn = document.getElementById('btn-main-close-doors');
+
+      const cardSecurity = document.getElementById('card-timer-security');
+      const badgeSecurity = document.getElementById('badge-security-state');
+
+      const cardPreWait = document.getElementById('card-timer-prewait');
+      const badgePreWait = document.getElementById('badge-prewait-state');
 
       const cardEstiba = document.getElementById('card-timer-estiba');
       const badgeEstiba = document.getElementById('badge-estiba-state');
@@ -1088,6 +1382,13 @@
       const btnSenasaTitle = document.getElementById('btn-senasa-title');
       const btnSenasaSub = document.getElementById('btn-senasa-sub');
 
+      const cardCurtain = document.getElementById('card-timer-curtain');
+      const badgeCurtain = document.getElementById('badge-curtain-state');
+      const btnCurtain = document.getElementById('btn-toggle-curtain');
+      const btnCurtainTitle = document.getElementById('btn-curtain-title');
+      const btnCurtainSub = document.getElementById('btn-curtain-sub');
+      const btnCurtainPill = document.getElementById('btn-curtain-pill');
+
       const cardIncident = document.getElementById('card-timer-incident');
       const badgeIncident = document.getElementById('badge-incident-state');
       const btnIncident = document.getElementById('btn-toggle-incident');
@@ -1095,34 +1396,86 @@
       const btnIncidentSub = document.getElementById('btn-incident-sub');
       const btnIncidentPill = document.getElementById('btn-incident-pill');
 
-      // Reset estilos base
+      // Ocultar por defecto los botones de etapas previas (Seguridad y Pre-Carga)
+      actionSecurity.classList.add('hidden');
+      actionPreWaitPanel.classList.add('hidden');
+      actionResumeEstiba.classList.add('hidden');
+      mainCloseBtn.classList.remove('ring-4', 'ring-rose-400/50');
+
+      const showPreWaitCard = (phase === 'PRE_LOAD_WAIT') || ((activeSession.preWaitAccumulatedMs || 0) > 0);
+      cardPreWait.className = `${showPreWaitCard ? '' : 'hidden '}bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all`;
+      badgePreWait.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      badgePreWait.textContent = (activeSession.preWaitAccumulatedMs > 0) ? 'Registrado' : 'En espera';
+      if (activeSession.activePreWaitReason) {
+        document.getElementById('live-prewait-summary').textContent = activeSession.activePreWaitReason;
+      }
+
+      cardSecurity.className = `${activeSession.hasSecurityInspection ? '' : 'hidden '}bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all`;
+      badgeSecurity.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      badgeSecurity.textContent = (activeSession.securityAccumulatedMs > 0) ? 'Completado' : 'En espera';
+
       cardEstiba.className = 'bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all';
       badgeEstiba.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
-      badgeEstiba.textContent = 'Pausado';
+      badgeEstiba.textContent = (phase === 'READY_TO_CLOSE') ? 'Finalizada' : ((activeSession.estibaAccumulatedMs > 0) ? 'Pausado' : 'Sin iniciar');
 
       cardSenasa.className = `${activeSession.hasSensor ? '' : 'hidden '}bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all`;
       badgeSenasa.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
       badgeSenasa.textContent = 'En espera';
 
-      cardIncident.className = `bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all ${activeSession.hasSensor ? 'sm:col-span-2' : ''}`;
+      cardCurtain.className = `${activeSession.hasCurtainPlacement ? '' : 'hidden '}bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all`;
+      badgeCurtain.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
+      badgeCurtain.textContent = (activeSession.curtainAccumulatedMs > 0) ? 'Completado' : 'Pendiente';
+
+      cardIncident.className = 'bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all sm:col-span-2';
       badgeIncident.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400';
       badgeIncident.textContent = `${activeSession.incidentCount} evento${activeSession.incidentCount === 1 ? '' : 's'}`;
 
-      // Botón SENASA por defecto
       btnSenasa.className = 'w-full py-4 px-5 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900/90 border-2 border-cyan-500/70 text-cyan-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]';
       btnSenasaTitle.textContent = 'INICIAR INTERVENCIÓN SENASA (Sensores)';
-      btnSenasaSub.textContent = 'Pausa la estiba mientras colocan sondas';
+      btnSenasaSub.textContent = 'Pausa la etapa actual mientras colocan sondas';
+      btnSenasaSub.className = 'text-xs font-normal text-cyan-300/80';
       btnSenasa.querySelector('span:last-child').textContent = 'Activar';
       btnSenasa.querySelector('span:last-child').className = 'bg-cyan-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
 
-      // Botón Incidencia por defecto
+      btnCurtain.className = 'w-full py-4 px-5 rounded-2xl bg-purple-950/80 hover:bg-purple-900/90 border-2 border-purple-500/70 text-purple-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]';
+      btnCurtainTitle.textContent = 'INICIAR COLOCACIÓN DE CORTINA';
+      btnCurtainSub.textContent = 'Detiene estiba para instalar cortina final';
+      btnCurtainSub.className = 'text-xs font-normal text-purple-300/80';
+      btnCurtainPill.textContent = 'Iniciar';
+      btnCurtainPill.className = 'bg-purple-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+
       btnIncident.className = 'w-full py-4 px-5 rounded-2xl bg-amber-950/70 hover:bg-amber-900/80 border-2 border-amber-500/70 text-amber-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]';
       btnIncidentTitle.textContent = 'REGISTRAR INCIDENCIA / PARADA';
       btnIncidentSub.textContent = 'Falla equipo, pallet dañado, espera fruta, etc.';
+      btnIncidentSub.className = 'text-xs font-normal text-amber-300/80';
       btnIncidentPill.textContent = 'Pausar';
       btnIncidentPill.className = 'bg-amber-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
 
-      if (phase === 'ESTIBA') {
+      if (phase === 'SECURITY') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-indigo-950/90 border border-indigo-400/60 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-indigo-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-indigo-300';
+        statusText.textContent = 'INSP. SEGURIDAD';
+
+        cardSecurity.className = 'bg-slate-900 border-2 border-indigo-400 rounded-2xl p-4 transition-all shadow-lg shadow-indigo-950/40';
+        badgeSecurity.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300';
+        badgeSecurity.textContent = 'Inspeccionando';
+
+        // Solo visible mientras Seguridad está inspeccionando
+        actionSecurity.classList.remove('hidden');
+      } else if (phase === 'PRE_LOAD_WAIT') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-orange-950/90 border border-orange-400/60 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-orange-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-orange-300';
+        statusText.textContent = 'ESPERA PRE-ESTIBA';
+
+        cardPreWait.className = 'bg-slate-900 border-2 border-orange-400 rounded-2xl p-4 transition-all shadow-lg shadow-orange-950/40';
+        badgePreWait.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300';
+        badgePreWait.textContent = 'Corriendo';
+
+        // Solo visible antes de iniciar el Tiempo Neto de Estiba
+        actionPreWaitPanel.classList.remove('hidden');
+      } else if (phase === 'ESTIBA') {
         pill.className = 'px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center gap-2';
         pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse-fast';
         statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-emerald-300';
@@ -1142,23 +1495,47 @@
         badgeSenasa.textContent = 'Colocando Sensores';
 
         btnSenasa.className = 'w-full py-4 px-5 rounded-2xl bg-cyan-500 hover:bg-cyan-400 border-2 border-cyan-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]';
-        btnSenasaTitle.textContent = 'FINALIZAR SENASA (Reanudar Estiba)';
+        btnSenasaTitle.textContent = 'FINALIZAR SENASA (Volver a etapa anterior)';
         btnSenasaSub.textContent = 'Toca aquí cuando el inspector termine';
         btnSenasaSub.className = 'text-xs font-semibold text-slate-900/80';
-        btnSenasa.querySelector('span:last-child').textContent = 'Reanudar';
+        btnSenasa.querySelector('span:last-child').textContent = 'Finalizar';
         btnSenasa.querySelector('span:last-child').className = 'bg-slate-950 text-cyan-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+      } else if (phase === 'CURTAIN') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-purple-950/90 border border-purple-400/60 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-purple-300';
+        statusText.textContent = 'COLOCANDO CORTINA';
+
+        cardCurtain.className = 'bg-slate-900 border-2 border-purple-400 rounded-2xl p-4 transition-all shadow-lg shadow-purple-950/40';
+        badgeCurtain.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300';
+        badgeCurtain.textContent = 'Instalando';
+
+        btnCurtain.className = 'w-full py-4 px-5 rounded-2xl bg-purple-500 hover:bg-purple-400 border-2 border-purple-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]';
+        btnCurtainTitle.textContent = 'FINALIZAR CORTINA (Listo para Cierre)';
+        btnCurtainSub.textContent = 'Detiene el reloj de cortina sin sumar tiempo falso a estiba';
+        btnCurtainSub.className = 'text-xs font-semibold text-slate-900/85';
+        btnCurtainPill.textContent = 'Finalizar';
+        btnCurtainPill.className = 'bg-slate-950 text-purple-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
+      } else if (phase === 'READY_TO_CLOSE') {
+        pill.className = 'px-3 py-1.5 rounded-xl bg-rose-950/90 border border-rose-400/60 flex items-center gap-2';
+        pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-rose-400 animate-pulse-fast';
+        statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-rose-300';
+        statusText.textContent = 'LISTO PARA CIERRE';
+
+        actionResumeEstiba.classList.remove('hidden');
+        mainCloseBtn.classList.add('ring-4', 'ring-rose-400/50');
       } else if (phase === 'INCIDENT') {
         pill.className = 'px-3 py-1.5 rounded-xl bg-amber-950/90 border border-amber-400/60 flex items-center gap-2';
         pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse-fast';
         statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-amber-300';
         statusText.textContent = 'PARADA POR INCIDENCIA';
 
-        cardIncident.className = `bg-slate-900 border-2 border-amber-400 rounded-2xl p-4 transition-all shadow-lg shadow-amber-950/40 ${activeSession.hasSensor ? 'sm:col-span-2' : ''}`;
+        cardIncident.className = 'bg-slate-900 border-2 border-amber-400 rounded-2xl p-4 transition-all shadow-lg shadow-amber-950/40 sm:col-span-2';
         badgeIncident.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300';
         badgeIncident.textContent = 'Parada Activa';
 
         btnIncident.className = 'w-full py-4 px-5 rounded-2xl bg-amber-500 hover:bg-amber-400 border-2 border-amber-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]';
-        btnIncidentTitle.textContent = 'CERRAR INCIDENCIA Y REANUDAR ESTIBA';
+        btnIncidentTitle.textContent = 'CERRAR INCIDENCIA Y REANUDAR';
         btnIncidentSub.textContent = `Motivo: ${activeSession.activeIncidentReason}`;
         btnIncidentSub.className = 'text-xs font-bold text-slate-900/85';
         btnIncidentPill.textContent = 'Reanudar';
@@ -1166,23 +1543,44 @@
       }
     }
 
-    // Consolidar el tiempo transcurrido en la fase actual antes de cambiar de fase
     function commitCurrentPhase(now) {
       const elapsed = now - activeSession.lastPhaseChangeTime;
-      if (activeSession.currentPhase === 'ESTIBA') {
-        activeSession.estibaAccumulatedMs += elapsed;
+      if (activeSession.currentPhase === 'SECURITY') {
+        activeSession.securityAccumulatedMs = (activeSession.securityAccumulatedMs || 0) + elapsed;
+        const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'SECURITY_START' && !e.closed);
+        if (lastEvent) {
+          lastEvent.durationMs = (lastEvent.durationMs || 0) + elapsed;
+          lastEvent.closed = true;
+          lastEvent.endTimestamp = now;
+        }
+      } else if (activeSession.currentPhase === 'PRE_LOAD_WAIT') {
+        activeSession.preWaitAccumulatedMs = (activeSession.preWaitAccumulatedMs || 0) + elapsed;
+        const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'PREWAIT_START' && !e.closed);
+        if (lastEvent) {
+          lastEvent.durationMs = (lastEvent.durationMs || 0) + elapsed;
+          lastEvent.closed = true;
+          lastEvent.endTimestamp = now;
+        }
+      } else if (activeSession.currentPhase === 'ESTIBA') {
+        activeSession.estibaAccumulatedMs = (activeSession.estibaAccumulatedMs || 0) + elapsed;
       } else if (activeSession.currentPhase === 'SENASA') {
-        activeSession.senasaAccumulatedMs += elapsed;
-        // Actualizar duración del último evento SENASA abierto
+        activeSession.senasaAccumulatedMs = (activeSession.senasaAccumulatedMs || 0) + elapsed;
         const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'SENASA_START' && !e.closed);
         if (lastEvent) {
           lastEvent.durationMs = elapsed;
           lastEvent.closed = true;
           lastEvent.endTimestamp = now;
         }
+      } else if (activeSession.currentPhase === 'CURTAIN') {
+        activeSession.curtainAccumulatedMs = (activeSession.curtainAccumulatedMs || 0) + elapsed;
+        const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'CURTAIN_START' && !e.closed);
+        if (lastEvent) {
+          lastEvent.durationMs = (lastEvent.durationMs || 0) + elapsed;
+          lastEvent.closed = true;
+          lastEvent.endTimestamp = now;
+        }
       } else if (activeSession.currentPhase === 'INCIDENT') {
-        activeSession.incidentAccumulatedMs += elapsed;
-        // Actualizar duración del último evento INCIDENT abierto
+        activeSession.incidentAccumulatedMs = (activeSession.incidentAccumulatedMs || 0) + elapsed;
         const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'INCIDENT_START' && !e.closed);
         if (lastEvent) {
           lastEvent.durationMs = elapsed;
@@ -1193,24 +1591,90 @@
       activeSession.lastPhaseChangeTime = now;
     }
 
-    // Alternar Intervención SENASA
+    function finishSecurityInspection() {
+      if (!activeSession || activeSession.status !== 'RUNNING' || activeSession.currentPhase !== 'SECURITY') return;
+      const now = Date.now();
+
+      commitCurrentPhase(now);
+      activeSession.currentPhase = 'PRE_LOAD_WAIT';
+      activeSession.activePreWaitReason = 'Espera liberación / inicio de carga';
+      activeSession.events.push({
+        type: 'PREWAIT_START',
+        label: 'Fin inspección Seguridad — En espera para iniciar estiba',
+        reason: 'Espera liberación / inicio de carga',
+        timestamp: now,
+        durationMs: 0,
+        closed: false
+      });
+
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      tickTimers();
+      showToast('Seguridad finalizada. En espera pre-estiba hasta cargar.', '⏳');
+    }
+
+    function tagPreWaitReason(reason) {
+      if (!activeSession || activeSession.currentPhase !== 'PRE_LOAD_WAIT') return;
+      activeSession.activePreWaitReason = reason;
+      const lastEvent = [...activeSession.events].reverse().find(e => e.type === 'PREWAIT_START' && !e.closed);
+      if (lastEvent) {
+        lastEvent.reason = reason;
+        lastEvent.label = `Espera Pre-Estiba — ${reason}`;
+      }
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      showToast(`Motivo registrado: ${reason}`, '⏳');
+    }
+
+    function startActualEstibaFromWait() {
+      if (!activeSession || activeSession.status !== 'RUNNING') return;
+      const now = Date.now();
+      commitCurrentPhase(now);
+      activeSession.currentPhase = 'ESTIBA';
+      activeSession.events.push({
+        type: 'RESUME',
+        label: 'Inicio real de estiba de pallets',
+        timestamp: now,
+        durationMs: 0
+      });
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      tickTimers();
+      showToast('¡Estiba iniciada! Cronómetro neto corriendo.', '📦');
+    }
+
     function toggleSenasa() {
       if (!activeSession || activeSession.status !== 'RUNNING') return;
       const now = Date.now();
 
       if (activeSession.currentPhase === 'SENASA') {
-        // Finalizar SENASA y volver a Estiba
         commitCurrentPhase(now);
-        activeSession.currentPhase = 'ESTIBA';
-        activeSession.events.push({
-          type: 'RESUME',
-          label: 'Fin intervención SENASA — Estiba reanudada',
-          timestamp: now,
-          durationMs: 0
-        });
-        showToast('Intervención SENASA finalizada. Estiba reanudada.', '📦');
+        const returnPhase = activeSession.previousPhaseBeforeSenasa || 'ESTIBA';
+        activeSession.currentPhase = returnPhase;
+        if (returnPhase === 'PRE_LOAD_WAIT') {
+          activeSession.events.push({
+            type: 'PREWAIT_START',
+            label: `Continúa espera pre-estiba (${activeSession.activePreWaitReason || 'Liberación'})`,
+            reason: activeSession.activePreWaitReason || 'Liberación',
+            timestamp: now,
+            durationMs: 0,
+            closed: false
+          });
+          showToast('SENASA finalizado. Continúa en espera pre-estiba.', '⏳');
+        } else {
+          activeSession.events.push({
+            type: 'RESUME',
+            label: 'Fin intervención SENASA — Estiba reanudada',
+            timestamp: now,
+            durationMs: 0
+          });
+          showToast('Intervención SENASA finalizada. Estiba reanudada.', '📦');
+        }
       } else {
-        // Cerrar fase actual (Estiba o Incidencia) e iniciar SENASA
+        activeSession.previousPhaseBeforeSenasa = activeSession.currentPhase;
         commitCurrentPhase(now);
         activeSession.senasaCount += 1;
         activeSession.currentPhase = 'SENASA';
@@ -1221,7 +1685,7 @@
           durationMs: 0,
           closed: false
         });
-        showToast('Cronómetro SENASA iniciado (Estiba pausada)', '🌡️');
+        showToast('Cronómetro SENASA iniciado', '🌡️');
       }
 
       persistActiveSession();
@@ -1230,30 +1694,91 @@
       tickTimers();
     }
 
-    // Botón principal de Incidencia
+    function toggleCurtainPlacement() {
+      if (!activeSession || activeSession.status !== 'RUNNING') return;
+      const now = Date.now();
+
+      if (activeSession.currentPhase === 'CURTAIN') {
+        commitCurrentPhase(now);
+        activeSession.currentPhase = 'READY_TO_CLOSE';
+        activeSession.events.push({
+          type: 'RESUME',
+          label: 'Colocación de cortina finalizada — Listo para cierre de puertas',
+          timestamp: now,
+          durationMs: 0
+        });
+        showToast('Cortina finalizada. Presiona Finalizar Carga al cerrar puertas.', '🔒');
+      } else {
+        commitCurrentPhase(now);
+        activeSession.currentPhase = 'CURTAIN';
+        activeSession.events.push({
+          type: 'CURTAIN_START',
+          label: 'Inicio colocación de cortina',
+          timestamp: now,
+          durationMs: 0,
+          closed: false
+        });
+        showToast('Cronómetro de Colocación de Cortina iniciado', '🪟');
+      }
+
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      tickTimers();
+    }
+
+    function resumeEstibaFromReady() {
+      if (!activeSession || activeSession.status !== 'RUNNING') return;
+      const now = Date.now();
+      commitCurrentPhase(now);
+      activeSession.currentPhase = 'ESTIBA';
+      activeSession.events.push({
+        type: 'RESUME',
+        label: 'Estiba reanudada manualmente',
+        timestamp: now,
+        durationMs: 0
+      });
+      persistActiveSession();
+      updateLivePhaseUI();
+      renderLiveTimeline();
+      tickTimers();
+      showToast('Cronómetro de Estiba Neta reanudado', '📦');
+    }
+
     function handleIncidentButton() {
       if (!activeSession || activeSession.status !== 'RUNNING') return;
 
       if (activeSession.currentPhase === 'INCIDENT') {
-        // Cerrar incidencia activa y reanudar estiba
         const now = Date.now();
         commitCurrentPhase(now);
-        activeSession.currentPhase = 'ESTIBA';
+        const returnPhase = activeSession.previousPhaseBeforeIncident || 'ESTIBA';
+        activeSession.currentPhase = returnPhase;
         activeSession.activeIncidentReason = '';
         activeSession.activeIncidentDetail = '';
-        activeSession.events.push({
-          type: 'RESUME',
-          label: 'Incidencia resuelta — Estiba reanudada',
-          timestamp: now,
-          durationMs: 0
-        });
+
+        if (returnPhase === 'PRE_LOAD_WAIT') {
+          activeSession.events.push({
+            type: 'PREWAIT_START',
+            label: `Incidencia resuelta — Continúa espera pre-estiba`,
+            reason: activeSession.activePreWaitReason || 'Espera pre-estiba',
+            timestamp: now,
+            durationMs: 0,
+            closed: false
+          });
+        } else {
+          activeSession.events.push({
+            type: 'RESUME',
+            label: 'Incidencia resuelta — Operación reanudada',
+            timestamp: now,
+            durationMs: 0
+          });
+        }
         persistActiveSession();
         updateLivePhaseUI();
         renderLiveTimeline();
         tickTimers();
-        showToast('Incidencia cerrada. Estiba reanudada.', '📦');
+        showToast('Incidencia cerrada. Operación reanudada.', '📦');
       } else {
-        // Abrir modal para elegir motivo de incidencia
         openIncidentModal();
       }
     }
@@ -1288,6 +1813,7 @@
       const fullLabel = detail ? `${reason}: ${detail}` : reason;
 
       const now = Date.now();
+      activeSession.previousPhaseBeforeIncident = activeSession.currentPhase;
       commitCurrentPhase(now);
 
       activeSession.incidentCount += 1;
@@ -1323,11 +1849,26 @@
 
         if (ev.type === 'START') {
           dotColor = 'bg-emerald-400';
+        } else if (ev.type === 'SECURITY_START') {
+          dotColor = 'bg-indigo-400';
+          badgeHtml = ev.closed
+            ? `<span class="font-mono text-[11px] font-bold text-indigo-300 bg-indigo-950 px-2 py-0.5 rounded">${formatDurationHuman(ev.durationMs)}</span>`
+            : `<span class="text-[11px] font-bold text-indigo-300 animate-pulse">En curso...</span>`;
+        } else if (ev.type === 'PREWAIT_START') {
+          dotColor = 'bg-orange-400';
+          badgeHtml = ev.closed
+            ? `<span class="font-mono text-[11px] font-bold text-orange-300 bg-orange-950 px-2 py-0.5 rounded">${formatDurationHuman(ev.durationMs)}</span>`
+            : `<span class="text-[11px] font-bold text-orange-300 animate-pulse">En curso...</span>`;
         } else if (ev.type === 'SENASA_START') {
           dotColor = 'bg-cyan-400';
           badgeHtml = ev.closed
             ? `<span class="font-mono text-[11px] font-bold text-cyan-300 bg-cyan-950 px-2 py-0.5 rounded">${formatDurationHuman(ev.durationMs)}</span>`
             : `<span class="text-[11px] font-bold text-cyan-300 animate-pulse">En curso...</span>`;
+        } else if (ev.type === 'CURTAIN_START') {
+          dotColor = 'bg-purple-400';
+          badgeHtml = ev.closed
+            ? `<span class="font-mono text-[11px] font-bold text-purple-300 bg-purple-950 px-2 py-0.5 rounded">${formatDurationHuman(ev.durationMs)}</span>`
+            : `<span class="text-[11px] font-bold text-purple-300 animate-pulse">En curso...</span>`;
         } else if (ev.type === 'INCIDENT_START') {
           dotColor = 'bg-amber-400';
           badgeHtml = ev.closed
@@ -1352,12 +1893,9 @@
       }).join('');
     }
 
-    // ---------------------------------------------------------
-    // MÓDULO 3: CIERRE DE DESPACHO, KPIs Y EXPORTACIÓN
-    // ---------------------------------------------------------
     function openConfirmCloseModal() {
       const warnBox = document.getElementById('close-warning-active-sub');
-      if (activeSession && (activeSession.currentPhase === 'SENASA' || activeSession.currentPhase === 'INCIDENT')) {
+      if (activeSession && ['SENASA', 'INCIDENT', 'SECURITY', 'CURTAIN', 'PRE_LOAD_WAIT'].includes(activeSession.currentPhase)) {
         warnBox.classList.remove('hidden');
       } else {
         warnBox.classList.add('hidden');
@@ -1379,9 +1917,12 @@
       if (timerInterval) clearInterval(timerInterval);
 
       const totalMs = now - activeSession.startTime;
-      const estibaMs = activeSession.estibaAccumulatedMs;
-      const senasaMs = activeSession.senasaAccumulatedMs;
-      const incidentMs = activeSession.incidentAccumulatedMs;
+      const securityMs = activeSession.securityAccumulatedMs || 0;
+      const preWaitMs = activeSession.preWaitAccumulatedMs || 0;
+      const estibaMs = activeSession.estibaAccumulatedMs || 0;
+      const senasaMs = activeSession.senasaAccumulatedMs || 0;
+      const curtainMs = activeSession.curtainAccumulatedMs || 0;
+      const incidentMs = activeSession.incidentAccumulatedMs || 0;
 
       activeSession.events.push({
         type: 'END',
@@ -1391,7 +1932,10 @@
       });
 
       const efficiencyPct = totalMs > 0 ? Math.round((estibaMs / totalMs) * 100) : 100;
+      const securityPct = totalMs > 0 ? Math.round((securityMs / totalMs) * 100) : 0;
+      const preWaitPct = totalMs > 0 ? Math.round((preWaitMs / totalMs) * 100) : 0;
       const senasaPct = totalMs > 0 ? Math.round((senasaMs / totalMs) * 100) : 0;
+      const curtainPct = totalMs > 0 ? Math.round((curtainMs / totalMs) * 100) : 0;
       const incidentPct = totalMs > 0 ? Math.round((incidentMs / totalMs) * 100) : 0;
       const minPerPallet = activeSession.pallets > 0 ? ((estibaMs / 60000) / activeSession.pallets).toFixed(2) : '0.00';
 
@@ -1407,23 +1951,29 @@
         pallets: activeSession.pallets,
         equipment: activeSession.equipment,
         hasSensor: activeSession.hasSensor,
+        hasSecurityInspection: !!activeSession.hasSecurityInspection,
+        hasCurtainPlacement: !!activeSession.hasCurtainPlacement,
         operators: activeSession.operators,
         senasaInspector: activeSession.senasaInspector,
+        securityAgent: activeSession.securityAgent || '',
         totalMs,
+        securityMs,
+        preWaitMs,
         estibaMs,
         senasaMs,
+        curtainMs,
         incidentMs,
         efficiencyPct,
+        securityPct,
+        preWaitPct,
         senasaPct,
+        curtainPct,
         incidentPct,
         minPerPallet,
         events: activeSession.events
       };
 
-      // Guardar en historial
       saveRecordToHistory(closedRecord);
-
-      // Limpiar sesión activa
       lastClosedReport = closedRecord;
       activeSession = null;
       persistActiveSession();
@@ -1464,16 +2014,65 @@
       document.getElementById('sum-incident-time').textContent = `${formatDuration(rec.incidentMs)} (${rec.incidentPct}%)`;
       document.getElementById('sum-operators').textContent = rec.operators.join(' / ');
 
-      // Renderizar lista de intervenciones e incidencias ocurridas
-      const specialEvents = rec.events.filter(e => e.type === 'SENASA_START' || e.type === 'INCIDENT_START');
+      const optRow = document.getElementById('sum-optional-kpis-row');
+      const secCard = document.getElementById('sum-security-card');
+      const preWaitCard = document.getElementById('sum-prewait-card');
+      const curCard = document.getElementById('sum-curtain-card');
+      const secPersonRow = document.getElementById('sum-security-person-row');
+
+      const showSec = rec.hasSecurityInspection || (rec.securityMs > 0);
+      const showPreWait = (rec.preWaitMs || 0) > 0;
+      const showCur = rec.hasCurtainPlacement || (rec.curtainMs > 0);
+
+      if (showSec || showPreWait || showCur) {
+        optRow.classList.remove('hidden');
+      } else {
+        optRow.classList.add('hidden');
+      }
+
+      if (showSec) {
+        secCard.classList.remove('hidden');
+        document.getElementById('sum-security-time').textContent = `${formatDuration(rec.securityMs)} (${rec.securityPct || 0}%)`;
+        if (rec.securityAgent) {
+          secPersonRow.classList.remove('hidden');
+          document.getElementById('sum-security-agent').textContent = rec.securityAgent;
+        } else {
+          secPersonRow.classList.add('hidden');
+        }
+      } else {
+        secCard.classList.add('hidden');
+        secPersonRow.classList.add('hidden');
+      }
+
+      if (showPreWait) {
+        preWaitCard.classList.remove('hidden');
+        document.getElementById('sum-prewait-time').textContent = `${formatDuration(rec.preWaitMs)} (${rec.preWaitPct || 0}%)`;
+      } else {
+        preWaitCard.classList.add('hidden');
+      }
+
+      if (showCur) {
+        curCard.classList.remove('hidden');
+        document.getElementById('sum-curtain-time').textContent = `${formatDuration(rec.curtainMs)} (${rec.curtainPct || 0}%)`;
+      } else {
+        curCard.classList.add('hidden');
+      }
+
+      const specialEvents = rec.events.filter(e =>
+        ['SECURITY_START', 'PREWAIT_START', 'SENASA_START', 'CURTAIN_START', 'INCIDENT_START'].includes(e.type)
+      );
       const eventsListEl = document.getElementById('sum-events-list');
 
       if (specialEvents.length === 0) {
         eventsListEl.innerHTML = `<p class="text-slate-400 italic">Sin paradas ni incidencias registradas durante la carga.</p>`;
       } else {
         eventsListEl.innerHTML = specialEvents.map(ev => {
-          const isSenasa = ev.type === 'SENASA_START';
-          const badgeColor = isSenasa ? 'text-cyan-300 bg-cyan-950 border-cyan-800/60' : 'text-amber-300 bg-amber-950 border-amber-800/60';
+          let badgeColor = 'text-amber-300 bg-amber-950 border-amber-800/60';
+          if (ev.type === 'SENASA_START') badgeColor = 'text-cyan-300 bg-cyan-950 border-cyan-800/60';
+          if (ev.type === 'SECURITY_START') badgeColor = 'text-indigo-300 bg-indigo-950 border-indigo-800/60';
+          if (ev.type === 'PREWAIT_START') badgeColor = 'text-orange-300 bg-orange-950 border-orange-800/60';
+          if (ev.type === 'CURTAIN_START') badgeColor = 'text-purple-300 bg-purple-950 border-purple-800/60';
+
           return `
             <div class="flex items-center justify-between gap-2 bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2">
               <span class="text-slate-200">${ev.label}</span>
@@ -1486,9 +2085,16 @@
 
     function resetForNewDispatch() {
       document.getElementById('input-container').value = '';
+      validateContainerInput('');
       document.getElementById('input-qara').value = '';
       document.getElementById('input-pallets').value = '20';
       document.getElementById('input-senasa-inspector').value = '';
+      document.getElementById('input-security-agent-1').value = '';
+      document.getElementById('input-security-agent-2').value = '';
+      document.getElementById('chk-security-inspection').checked = false;
+      document.getElementById('chk-curtain-placement').checked = false;
+      toggleOptionalStages();
+
       setupState.operators = [''];
       renderOperatorInputs();
       selectEquipment('Montacargas');
@@ -1499,9 +2105,6 @@
       document.getElementById('panel-setup').classList.remove('hidden');
     }
 
-    // ---------------------------------------------------------
-    // GENERACIÓN DE REPORTE WHATSAPP Y DESCARGA EXCEL (CSV)
-    // ---------------------------------------------------------
     function buildWhatsAppText(rec) {
       const incidents = rec.events.filter(e => e.type === 'INCIDENT_START');
       const senasaEvents = rec.events.filter(e => e.type === 'SENASA_START');
@@ -1516,19 +2119,35 @@
         `👷 *Estibadores:* ${rec.operators.join(', ')}`,
       ];
 
+      if (rec.hasSecurityInspection && rec.securityAgent) {
+        lines.push(`🛡️ *Seg. Patrimonial:* ${rec.securityAgent}`);
+      }
       if (rec.hasSensor) {
-        lines.push(`🛡️ *Inspector SENASA:* ${rec.senasaInspector}`);
+        lines.push(`🌡️ *Inspector SENASA:* ${rec.senasaInspector}`);
       }
 
       lines.push(
         ``,
         `⏱️ *RESUMEN DE TIEMPOS (${rec.startClock} - ${rec.endClock})*`,
-        `• *Tiempo Total General:* ${formatDuration(rec.totalMs)} (${formatDurationHuman(rec.totalMs)})`,
-        `• *Tiempo Neto Estiba:* ${formatDuration(rec.estibaMs)} (${rec.efficiencyPct}% | ${rec.minPerPallet} min/plt)`
+        `• *Tiempo Total Operación:* ${formatDuration(rec.totalMs)} (${formatDurationHuman(rec.totalMs)})`
       );
+
+      if (rec.hasSecurityInspection || rec.securityMs > 0) {
+        lines.push(`• *Insp. Seg. Patrimonial:* ${formatDuration(rec.securityMs)} (${rec.securityPct || 0}%)`);
+      }
+
+      if ((rec.preWaitMs || 0) > 0) {
+        lines.push(`• *Espera Pre-Estiba / Liberación:* ${formatDuration(rec.preWaitMs)} (${rec.preWaitPct || 0}%)`);
+      }
+
+      lines.push(`• *Tiempo Neto Estiba:* ${formatDuration(rec.estibaMs)} (${rec.efficiencyPct}% | ${rec.minPerPallet} min/plt)`);
 
       if (rec.hasSensor) {
         lines.push(`• *Tiempo SENASA (${senasaEvents.length} interv.):* ${formatDuration(rec.senasaMs)} (${rec.senasaPct}%)`);
+      }
+
+      if (rec.hasCurtainPlacement || rec.curtainMs > 0) {
+        lines.push(`• *Colocación de Cortina:* ${formatDuration(rec.curtainMs)} (${rec.curtainPct || 0}%)`);
       }
 
       lines.push(`• *Tiempo Incidencias (${incidents.length}):* ${formatDuration(rec.incidentMs)} (${rec.incidentPct}%)`);
@@ -1562,19 +2181,15 @@
 
     function copyCurrentSummaryWhatsApp() {
       if (!lastClosedReport) return;
-      const text = buildWhatsAppText(lastClosedReport);
-      copyTextToClipboard(text);
+      copyTextToClipboard(buildWhatsAppText(lastClosedReport));
     }
 
     function copyRecordWhatsAppById(id) {
       const history = getHistoryRecords();
       const rec = history.find(r => r.id === id);
-      if (rec) {
-        copyTextToClipboard(buildWhatsAppText(rec));
-      }
+      if (rec) copyTextToClipboard(buildWhatsAppText(rec));
     }
 
-    // Exportar historial a CSV compatible con Excel (BOM UTF-8 + punto y coma)
     function exportHistoryCSV() {
       const history = getHistoryRecords();
       if (history.length === 0) {
@@ -1590,14 +2205,18 @@
         'Equipo Carga',
         'Protocolo Sensor',
         'Personal Estiba',
+        'Inspectores Seg. Patrimonial',
         'Inspector SENASA',
         'Hora Inicio',
         'Hora Cierre',
         'Tiempo Total (HH:MM:SS)',
+        'Insp. Seg. Patrimonial (HH:MM:SS)',
+        'Espera Pre-Estiba (HH:MM:SS)',
         'Tiempo Neto Estiba (HH:MM:SS)',
         'Eficiencia Estiba (%)',
         'Ritmo (min/pallet)',
         'Tiempo SENASA (HH:MM:SS)',
+        'Colocación Cortina (HH:MM:SS)',
         'Tiempo Incidencias (HH:MM:SS)',
         'Detalle Incidencias'
       ];
@@ -1616,14 +2235,18 @@
           r.equipment,
           r.hasSensor ? 'Con Sensor' : 'Sin Sensor',
           r.operators.join(' / '),
+          r.securityAgent || '-',
           r.senasaInspector || '-',
           r.startClock,
           r.endClock,
           formatDuration(r.totalMs),
+          (r.hasSecurityInspection || r.securityMs > 0) ? formatDuration(r.securityMs) : '00:00:00',
+          (r.preWaitMs > 0) ? formatDuration(r.preWaitMs) : '00:00:00',
           formatDuration(r.estibaMs),
           `${r.efficiencyPct}%`,
           r.minPerPallet,
           r.hasSensor ? formatDuration(r.senasaMs) : '00:00:00',
+          (r.hasCurtainPlacement || r.curtainMs > 0) ? formatDuration(r.curtainMs) : '00:00:00',
           formatDuration(r.incidentMs),
           incidentsText || 'Sin incidencias'
         ].map(val => `"${String(val).replace(/"/g, '""')}"`).join(';');
@@ -1643,9 +2266,6 @@
       showToast('Archivo Excel (CSV) descargado correctamente', '📊');
     }
 
-    // ---------------------------------------------------------
-    // GESTIÓN DE HISTORIAL EN LOCALSTORAGE
-    // ---------------------------------------------------------
     function getHistoryRecords() {
       try {
         return JSON.parse(localStorage.getItem(STORAGE_KEYS.HISTORY) || '[]');
@@ -1662,8 +2282,7 @@
     }
 
     function updateHistoryBadge() {
-      const count = getHistoryRecords().length;
-      document.getElementById('history-badge').textContent = count;
+      document.getElementById('history-badge').textContent = getHistoryRecords().length;
     }
 
     function renderHistoryList() {
@@ -1685,12 +2304,15 @@
         <div class="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3 shadow-md">
           <div class="flex flex-wrap items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
             <div>
-              <div class="flex items-center gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-mono font-extrabold text-base sm:text-lg text-white">${rec.container}</span>
                 <span class="text-[11px] font-mono bg-slate-800 text-slate-300 px-2 py-0.5 rounded">QARA: ${rec.qara || rec.plate || 'S/N'}</span>
                 <span class="text-[11px] font-bold px-2 py-0.5 rounded ${rec.hasSensor ? 'bg-cyan-950 text-cyan-300 border border-cyan-800/60' : 'bg-emerald-950 text-emerald-300 border border-emerald-800/60'}">
                   ${rec.hasSensor ? '🌡️ Con Sensor' : '❄️ Sin Sensor'}
                 </span>
+                ${(rec.hasSecurityInspection || rec.securityMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60">🛡️ Seg.</span>` : ''}
+                ${(rec.preWaitMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-950 text-orange-300 border border-orange-800/60">⏳ Espera</span>` : ''}
+                ${(rec.hasCurtainPlacement || rec.curtainMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60">🪟 Cortina</span>` : ''}
               </div>
               <p class="text-xs text-slate-400 mt-1">
                 ${rec.dateStr} (${rec.startClock} - ${rec.endClock}) • ${rec.equipment} • ${rec.pallets} Pallets
@@ -1711,8 +2333,8 @@
               <span class="font-mono font-bold text-xs sm:text-sm text-emerald-300">${formatDuration(rec.estibaMs)}</span>
             </div>
             <div class="bg-slate-950 rounded-xl p-2 border border-slate-800/80">
-              <span class="text-[10px] uppercase text-slate-400 block">SENASA / Inc.</span>
-              <span class="font-mono font-bold text-xs sm:text-sm text-amber-300">${formatDuration(rec.senasaMs + rec.incidentMs)}</span>
+              <span class="text-[10px] uppercase text-slate-400 block">Esperas / Paradas</span>
+              <span class="font-mono font-bold text-xs sm:text-sm text-amber-300">${formatDuration((rec.senasaMs || 0) + (rec.incidentMs || 0) + (rec.securityMs || 0) + (rec.preWaitMs || 0) + (rec.curtainMs || 0))}</span>
             </div>
           </div>
 
@@ -1752,16 +2374,16 @@
       document.getElementById('modal-delete-history').classList.add('hidden');
     }
 
-    // ---------------------------------------------------------
-    // MODO DEMO INSTANTÁNEO (PARA PROBAR UN REPORTE CERRADO)
-    // ---------------------------------------------------------
     function loadDemoData() {
       const now = Date.now();
-      const startTime = now - (46 * 60 * 1000 + 20 * 1000); // Hace 46m 20s
-      const estibaMs = 26 * 60 * 1000 + 40 * 1000;          // 26m 40s
-      const senasaMs = 14 * 60 * 1000 + 10 * 1000;          // 14m 10s
-      const incidentMs = 5 * 60 * 1000 + 30 * 1000;         // 5m 30s
-      const totalMs = estibaMs + senasaMs + incidentMs;
+      const securityMs = 5 * 60 * 1000 + 30 * 1000;
+      const preWaitMs = 7 * 60 * 1000 + 45 * 1000;
+      const estibaMs = 25 * 60 * 1000 + 20 * 1000;
+      const senasaMs = 11 * 60 * 1000 + 10 * 1000;
+      const incidentMs = 4 * 60 * 1000 + 15 * 1000;
+      const curtainMs = 3 * 60 * 1000 + 10 * 1000;
+      const totalMs = securityMs + preWaitMs + estibaMs + senasaMs + incidentMs + curtainMs;
+      const startTime = now - totalMs;
 
       const demoRecord = {
         id: 'DSP-DEMO-' + now,
@@ -1775,21 +2397,31 @@
         pallets: 20,
         equipment: 'Montacargas',
         hasSensor: true,
+        hasSecurityInspection: true,
+        hasCurtainPlacement: true,
         operators: ['Carlos Mendoza', 'Luis Paredes'],
+        securityAgent: 'Jorge Ramírez / Pedro Quispe',
         senasaInspector: 'Ing. Roberto Salazar',
         totalMs,
+        securityMs,
+        preWaitMs,
         estibaMs,
         senasaMs,
+        curtainMs,
         incidentMs,
         efficiencyPct: Math.round((estibaMs / totalMs) * 100),
+        securityPct: Math.round((securityMs / totalMs) * 100),
+        preWaitPct: Math.round((preWaitMs / totalMs) * 100),
         senasaPct: Math.round((senasaMs / totalMs) * 100),
+        curtainPct: Math.round((curtainMs / totalMs) * 100),
         incidentPct: Math.round((incidentMs / totalMs) * 100),
         minPerPallet: ((estibaMs / 60000) / 20).toFixed(2),
         events: [
-          { type: 'START', label: 'Apertura de puertas e inicio de estiba', timestamp: startTime, durationMs: 0 },
-          { type: 'SENASA_START', label: 'Intervención SENASA #1 (Ing. Roberto Salazar)', timestamp: startTime + 600000, durationMs: 8 * 60 * 1000 + 10 * 1000, closed: true },
-          { type: 'INCIDENT_START', label: 'Incidencia #1 — Cambio / reparación de pallet: Pallet #11 con base astillada', reason: 'Cambio / reparación de pallet: Pallet #11 con base astillada', timestamp: startTime + 1500000, durationMs: incidentMs, closed: true },
-          { type: 'SENASA_START', label: 'Intervención SENASA #2 (Ing. Roberto Salazar)', timestamp: startTime + 2200000, durationMs: 6 * 60 * 1000, closed: true },
+          { type: 'SECURITY_START', label: 'Inspección Seguridad Patrimonial (Jorge Ramírez / Pedro Quispe)', timestamp: startTime, durationMs: securityMs, closed: true },
+          { type: 'PREWAIT_START', label: 'Espera Pre-Estiba — Calibración de sensores', reason: 'Calibración de sensores', timestamp: startTime + securityMs, durationMs: preWaitMs, closed: true },
+          { type: 'SENASA_START', label: 'Intervención SENASA #1 (Ing. Roberto Salazar)', timestamp: startTime + securityMs + preWaitMs + 600000, durationMs: senasaMs, closed: true },
+          { type: 'INCIDENT_START', label: 'Incidencia #1 — Cambio / reparación de pallet: Pallet #11 con base astillada', reason: 'Cambio / reparación de pallet: Pallet #11 con base astillada', timestamp: startTime + 2400000, durationMs: incidentMs, closed: true },
+          { type: 'CURTAIN_START', label: 'Inicio colocación de cortina', timestamp: now - curtainMs, durationMs: curtainMs, closed: true },
           { type: 'END', label: 'Cierre de puertas y fin de despacho', timestamp: now, durationMs: 0 }
         ]
       };
@@ -1797,12 +2429,9 @@
       saveRecordToHistory(demoRecord);
       lastClosedReport = demoRecord;
       renderSummaryView(demoRecord);
-      showToast('Ejemplo de reporte generado y guardado en Historial', '⚡');
+      showToast('Ejemplo con Espera Pre-Estiba generado', '⚡');
     }
 
-    // ---------------------------------------------------------
-    // GENERADOR DE REPORTE VISUAL TIPO POWER BI (CANVAS NATIVO)
-    // ---------------------------------------------------------
     let currentPowerBIRecord = null;
 
     function openPowerBIReportModal() {
@@ -1825,7 +2454,6 @@
       document.getElementById('modal-powerbi-preview').classList.add('hidden');
     }
 
-    // Helper para rectángulos con esquinas redondeadas en Canvas
     function roundRectPath(ctx, x, y, w, h, r) {
       const radius = Math.min(r, w / 2, h / 2);
       ctx.beginPath();
@@ -1841,7 +2469,6 @@
       ctx.closePath();
     }
 
-    // Helper para rectángulo con solo esquinas superiores redondeadas
     function topRoundRectPath(ctx, x, y, w, h, r) {
       const radius = Math.min(r, w / 2, h);
       ctx.beginPath();
@@ -1855,7 +2482,6 @@
       ctx.closePath();
     }
 
-    // Helper para ajustar texto multilínea dentro de un ancho máximo
     function drawWrappedText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 2) {
       const words = String(text).split(' ');
       let line = '';
@@ -1884,8 +2510,13 @@
     function renderPowerBICanvas(rec) {
       const canvas = document.getElementById('powerbi-canvas');
       const ctx = canvas.getContext('2d');
+      const hasSec = !!(rec.hasSecurityInspection || rec.securityMs > 0);
+      const hasPreWait = !!((rec.preWaitMs || 0) > 0);
+      const hasCur = !!(rec.hasCurtainPlacement || rec.curtainMs > 0);
+      const hasExtraRow = hasSec || hasPreWait || hasCur;
+
       const W = 1080;
-      const H = 1350;
+      const H = hasExtraRow ? 1495 : 1350;
       canvas.width = W;
       canvas.height = H;
 
@@ -1893,19 +2524,15 @@
       const fontMono = '"JetBrains Mono", monospace';
       const qaraVal = rec.qara || rec.plate || 'S/N';
 
-      // 1. FONDO GENERAL ESTILO POWER BI (#F1F5F9)
       ctx.fillStyle = '#F1F5F9';
       ctx.fillRect(0, 0, W, H);
 
-      // 2. ENCABEZADO OSCURO AZUL PETRÓLEO (#0F172A) CON ACENTO DORADO POWER BI (#F2C811)
       ctx.fillStyle = '#0F172A';
       ctx.fillRect(0, 0, W, 238);
 
-      // Barra superior amarilla Power BI
       ctx.fillStyle = '#F2C811';
       ctx.fillRect(0, 0, W, 8);
 
-      // Icono de barras BI en encabezado
       roundRectPath(ctx, 44, 34, 54, 54, 12);
       ctx.fillStyle = '#1E293B';
       ctx.fill();
@@ -1918,20 +2545,18 @@
       ctx.fillRect(67, 53, 7, 25);
       ctx.fillRect(78, 44, 7, 34);
 
-      // Título Principal y Subtítulo
       ctx.fillStyle = '#FFFFFF';
       ctx.font = `800 28px ${fontSans}`;
       ctx.fillText('REPORTE OPERATIVO DE ESTIBA', 114, 59);
 
       ctx.fillStyle = '#94A3B8';
       ctx.font = `600 17px ${fontSans}`;
-      ctx.fillText(`DESPACHO EXPORTACIÓN ARÁNDANO  •  ${rec.dateStr}  (${rec.startClock} - ${rec.endClock})`, 114, 86);
+      const subHeader = `DESPACHO ARÁNDANO  •  ${rec.dateStr}  (${rec.startClock} - ${rec.endClock})`;
+      ctx.fillText(subHeader, 114, 86);
 
-      // Badges superiores derechos: Protocolo y Equipo
       const badgeProtocolText = rec.hasSensor ? 'CON SENSOR - SENASA' : 'SIN SENSOR';
       const badgeEquipText = rec.equipment.toUpperCase();
 
-      // Badge Equipo
       ctx.font = `800 15px ${fontSans}`;
       const eqW = ctx.measureText(badgeEquipText).width + 32;
       roundRectPath(ctx, W - 44 - eqW, 36, eqW, 34, 8);
@@ -1940,7 +2565,6 @@
       ctx.fillStyle = '#FFFFFF';
       ctx.fillText(badgeEquipText, W - 44 - eqW + 16, 58);
 
-      // Badge Protocolo
       const prW = ctx.measureText(badgeProtocolText).width + 32;
       roundRectPath(ctx, W - 44 - eqW - 12 - prW, 36, prW, 34, 8);
       ctx.fillStyle = rec.hasSensor ? '#F59E0B' : '#10B981';
@@ -1948,7 +2572,6 @@
       ctx.fillStyle = '#0F172A';
       ctx.fillText(badgeProtocolText, W - 44 - eqW - 12 - prW + 16, 58);
 
-      // 3 TARJETAS IDENTIFICADORAS EN EL ENCABEZADO (QARA, CONTENEDOR, PALLETS)
       const idCards = [
         { label: 'QARA N° (DESPACHO)', value: qaraVal, accent: '#F2C811' },
         { label: 'CONTENEDOR', value: rec.container, accent: '#38BDF8' },
@@ -1974,10 +2597,9 @@
         ctx.fillText(c.value, cx + 20, cy + 74);
       });
 
-      // 3. FILA DE 4 TARJETAS KPI ESTILO POWER BI
       const kpis = [
         {
-          title: 'TIEMPO TOTAL PUERTA',
+          title: 'TIEMPO TOTAL CICLO',
           value: formatDuration(rec.totalMs),
           sub: formatDurationHuman(rec.totalMs),
           barColor: '#0F172A',
@@ -2012,8 +2634,6 @@
 
       kpis.forEach((k, idx) => {
         const kx = 44 + idx * (kpiW + 14);
-
-        // Sombra suave
         ctx.save();
         ctx.shadowColor = 'rgba(15, 23, 42, 0.06)';
         ctx.shadowBlur = 12;
@@ -2023,36 +2643,117 @@
         ctx.fill();
         ctx.restore();
 
-        // Borde sutil
         roundRectPath(ctx, kx, kpiY, kpiW, kpiH, 14);
         ctx.strokeStyle = '#E2E8F0';
         ctx.lineWidth = 1.5;
         ctx.stroke();
 
-        // Barra superior de color KPI
         topRoundRectPath(ctx, kx, kpiY, kpiW, 8, 14);
         ctx.fillStyle = k.barColor;
         ctx.fill();
 
-        // Título KPI
         ctx.fillStyle = '#64748B';
         ctx.font = `800 13px ${fontSans}`;
         ctx.fillText(k.title, kx + 16, kpiY + 36);
 
-        // Valor KPI
         ctx.fillStyle = k.valColor;
         ctx.font = `800 31px ${fontMono}`;
         ctx.fillText(k.value, kx + 16, kpiY + 86);
 
-        // Subtexto KPI
         ctx.fillStyle = '#475569';
         ctx.font = `600 14px ${fontSans}`;
         ctx.fillText(k.sub, kx + 16, kpiY + 124);
       });
 
-      // 4. SECCIÓN DE GRÁFICOS VISUALES POWER BI
-      // 4A. GRÁFICO 1: BARRA APILADA 100% (DISTRIBUCIÓN PROPORCIONAL DEL TIEMPO)
-      const chart1Y = 444;
+      let yOffset = 0;
+      if (hasExtraRow) {
+        const optY = 438;
+        const optH = 128;
+        const optCards = [];
+        if (hasSec) {
+          optCards.push({
+            title: 'SEGURIDAD PATRIMONIAL',
+            value: formatDuration(rec.securityMs || 0),
+            pctBadge: `${rec.securityPct || 0}%`,
+            sub: rec.securityAgent ? `Insp.: ${rec.securityAgent}` : 'Inspección previa',
+            barColor: '#6366F1',
+            valColor: '#4F46E5',
+            pillBg: '#EEF2FF',
+            pillTxt: '#4338CA'
+          });
+        }
+        if (hasPreWait) {
+          optCards.push({
+            title: 'ESPERA PRE-ESTIBA',
+            value: formatDuration(rec.preWaitMs || 0),
+            pctBadge: `${rec.preWaitPct || 0}%`,
+            sub: 'Calibración / Calidad / Fruta',
+            barColor: '#F97316',
+            valColor: '#EA580C',
+            pillBg: '#FFF7ED',
+            pillTxt: '#C2410C'
+          });
+        }
+        if (hasCur) {
+          optCards.push({
+            title: 'COLOCACIÓN CORTINA',
+            value: formatDuration(rec.curtainMs || 0),
+            pctBadge: `${rec.curtainPct || 0}%`,
+            sub: 'Etapa final pre-cierre',
+            barColor: '#A855F7',
+            valColor: '#7E22CE',
+            pillBg: '#FAF5FF',
+            pillTxt: '#6B21A8'
+          });
+        }
+
+        const gap = 14;
+        const optW = (W - 88 - gap * (optCards.length - 1)) / optCards.length;
+        optCards.forEach((oc, i) => {
+          const ox = 44 + i * (optW + gap);
+          ctx.save();
+          ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
+          ctx.shadowBlur = 10;
+          ctx.shadowOffsetY = 3;
+          roundRectPath(ctx, ox, optY, optW, optH, 14);
+          ctx.fillStyle = '#FFFFFF';
+          ctx.fill();
+          ctx.restore();
+
+          roundRectPath(ctx, ox, optY, optW, optH, 14);
+          ctx.strokeStyle = '#E2E8F0';
+          ctx.lineWidth = 1.5;
+          ctx.stroke();
+
+          topRoundRectPath(ctx, ox, optY, optW, 7, 14);
+          ctx.fillStyle = oc.barColor;
+          ctx.fill();
+
+          ctx.fillStyle = '#64748B';
+          ctx.font = `800 12.5px ${fontSans}`;
+          ctx.fillText(oc.title, ox + 16, optY + 32);
+
+          ctx.fillStyle = oc.valColor;
+          ctx.font = `800 28px ${fontMono}`;
+          ctx.fillText(oc.value, ox + 16, optY + 72);
+
+          ctx.font = `700 12.5px ${fontSans}`;
+          const badgeW = ctx.measureText(oc.pctBadge).width + 16;
+          roundRectPath(ctx, ox + optW - 16 - badgeW, optY + 49, badgeW, 25, 7);
+          ctx.fillStyle = oc.pillBg;
+          ctx.fill();
+          ctx.fillStyle = oc.pillTxt;
+          ctx.fillText(oc.pctBadge, ox + optW - 16 - badgeW + 8, optY + 66);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = `600 13px ${fontSans}`;
+          drawWrappedText(ctx, oc.sub, ox + 16, optY + 104, optW - 32, 17, 1);
+        });
+
+        yOffset = 144;
+      }
+
+      const chart1Y = 444 + yOffset;
       const chart1H = 205;
 
       ctx.save();
@@ -2072,32 +2773,37 @@
       ctx.font = `800 18px ${fontSans}`;
       ctx.fillText('DISTRIBUCIÓN PROPORCIONAL DEL TIEMPO DE OPERACIÓN (100%)', 72, chart1Y + 38);
 
-      // Calcular proporciones exactas
       const safeTotal = Math.max(rec.totalMs, 1);
-      const pEstiba = rec.estibaMs / safeTotal;
-      const pSenasa = rec.hasSensor ? (rec.senasaMs / safeTotal) : 0;
-      const pIncident = Math.max(0, 1 - pEstiba - pSenasa);
+      const pSecurity = hasSec ? ((rec.securityMs || 0) / safeTotal) : 0;
+      const pPreWait = hasPreWait ? ((rec.preWaitMs || 0) / safeTotal) : 0;
+      const pEstiba = (rec.estibaMs || 0) / safeTotal;
+      const pSenasa = rec.hasSensor ? ((rec.senasaMs || 0) / safeTotal) : 0;
+      const pCurtain = hasCur ? ((rec.curtainMs || 0) / safeTotal) : 0;
+      const pIncident = ((rec.incidentMs || 0) / safeTotal);
+      const pOther = Math.max(0, 1 - pSecurity - pPreWait - pEstiba - pSenasa - pCurtain - pIncident);
 
       const barX = 72;
       const barY = chart1Y + 62;
       const barFullW = W - 144;
       const barH = 54;
 
-      // Fondo gris de barra
       roundRectPath(ctx, barX, barY, barFullW, barH, 12);
       ctx.fillStyle = '#E2E8F0';
       ctx.fill();
 
-      // Clip redondeado para segmentos apilados
       ctx.save();
       roundRectPath(ctx, barX, barY, barFullW, barH, 12);
       ctx.clip();
 
       let curX = barX;
       const segments = [
+        { pct: pSecurity, labelPct: rec.securityPct || 0, color: '#6366F1', textColor: '#FFFFFF' },
+        { pct: pPreWait, labelPct: rec.preWaitPct || 0, color: '#F97316', textColor: '#FFFFFF' },
         { pct: pEstiba, labelPct: rec.efficiencyPct, color: '#10B981', textColor: '#FFFFFF' },
         { pct: pSenasa, labelPct: rec.senasaPct, color: '#F59E0B', textColor: '#0F172A' },
-        { pct: pIncident, labelPct: rec.incidentPct, color: '#EF4444', textColor: '#FFFFFF' }
+        { pct: pCurtain, labelPct: rec.curtainPct || 0, color: '#A855F7', textColor: '#FFFFFF' },
+        { pct: pIncident, labelPct: rec.incidentPct, color: '#EF4444', textColor: '#FFFFFF' },
+        { pct: pOther, labelPct: Math.round(pOther * 100), color: '#64748B', textColor: '#FFFFFF' }
       ];
 
       segments.forEach(seg => {
@@ -2105,9 +2811,9 @@
         if (segW > 0.5) {
           ctx.fillStyle = seg.color;
           ctx.fillRect(curX, barY, segW + 1, barH);
-          if (segW >= 62) {
+          if (segW >= 50) {
             ctx.fillStyle = seg.textColor;
-            ctx.font = `800 18px ${fontMono}`;
+            ctx.font = `800 16px ${fontMono}`;
             const txt = `${seg.labelPct}%`;
             const tw = ctx.measureText(txt).width;
             ctx.fillText(txt, curX + (segW - tw) / 2, barY + 34);
@@ -2117,33 +2823,33 @@
       });
       ctx.restore();
 
-      // Leyenda horizontal limpia debajo de la barra apilada
       const legendItems = [
-        { color: '#10B981', label: `Estiba Efectiva (${rec.efficiencyPct}%)` },
-        ...(rec.hasSensor ? [{ color: '#F59E0B', label: `Intervención SENASA (${rec.senasaPct}%)` }] : []),
-        { color: '#EF4444', label: `Paradas / Incidencias (${rec.incidentPct}%)` }
+        ...(hasSec ? [{ color: '#6366F1', label: `Seg. (${rec.securityPct || 0}%)` }] : []),
+        ...(hasPreWait ? [{ color: '#F97316', label: `Espera Pre (${rec.preWaitPct || 0}%)` }] : []),
+        { color: '#10B981', label: `Estiba (${rec.efficiencyPct}%)` },
+        ...(rec.hasSensor ? [{ color: '#F59E0B', label: `SENASA (${rec.senasaPct}%)` }] : []),
+        ...(hasCur ? [{ color: '#A855F7', label: `Cortina (${rec.curtainPct || 0}%)` }] : []),
+        { color: '#EF4444', label: `Incid. (${rec.incidentPct}%)` }
       ];
 
       let legX = 72;
       const legY = chart1Y + 158;
+      ctx.font = `700 13.5px ${fontSans}`;
       legendItems.forEach(item => {
-        roundRectPath(ctx, legX, legY - 14, 18, 18, 5);
+        roundRectPath(ctx, legX, legY - 12, 14, 14, 4);
         ctx.fillStyle = item.color;
         ctx.fill();
 
         ctx.fillStyle = '#334155';
-        ctx.font = `700 16px ${fontSans}`;
-        ctx.fillText(item.label, legX + 26, legY + 1);
-        legX += ctx.measureText(item.label).width + 64;
+        ctx.fillText(item.label, legX + 19, legY + 1);
+        legX += ctx.measureText(item.label).width + 30;
       });
 
-      // 4B. GRÁFICO 2: COMPARATIVA EN MINUTOS + RENDIMIENTO PALLETS/HORA
-      const chart2Y = 672;
+      const chart2Y = 672 + yOffset;
       const chart2H = 268;
       const leftCardW = 630;
       const rightCardW = W - 88 - leftCardW - 20;
 
-      // Tarjeta Izquierda: Barras horizontales comparativas en minutos
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
       ctx.shadowBlur = 10;
@@ -2162,44 +2868,52 @@
       ctx.fillText('COMPARATIVA DE BLOQUES (MINUTOS)', 70, chart2Y + 36);
 
       const minTotal = +(rec.totalMs / 60000).toFixed(1);
+      const minSec = +((rec.securityMs || 0) / 60000).toFixed(1);
+      const minPreWait = +((rec.preWaitMs || 0) / 60000).toFixed(1);
       const minEstiba = +(rec.estibaMs / 60000).toFixed(1);
       const minSenasa = +(rec.senasaMs / 60000).toFixed(1);
+      const minCurtain = +((rec.curtainMs || 0) / 60000).toFixed(1);
       const minIncident = +(rec.incidentMs / 60000).toFixed(1);
       const maxMin = Math.max(minTotal, 1);
 
       const compBars = [
-        { label: 'Total General', mins: minTotal, color: '#0284C7' },
+        { label: 'Total Ciclo', mins: minTotal, color: '#0284C7' },
+        ...(hasSec ? [{ label: 'Seg. Patrim.', mins: minSec, color: '#6366F1' }] : []),
+        ...(hasPreWait ? [{ label: 'Espera Pre', mins: minPreWait, color: '#F97316' }] : []),
         { label: 'Estiba Neta', mins: minEstiba, color: '#10B981' },
         ...(rec.hasSensor ? [{ label: 'SENASA', mins: minSenasa, color: '#F59E0B' }] : []),
+        ...(hasCur ? [{ label: 'Cortina', mins: minCurtain, color: '#A855F7' }] : []),
         { label: 'Incidencias', mins: minIncident, color: '#EF4444' }
       ];
 
-      const rowSpacing = compBars.length === 4 ? 46 : 58;
-      compBars.forEach((b, i) => {
-        const ry = chart2Y + 66 + i * rowSpacing;
-        ctx.fillStyle = '#475569';
-        ctx.font = `700 15px ${fontSans}`;
-        ctx.fillText(b.label, 70, ry + 18);
+      const availH = 198;
+      const rowSpacing = Math.min(52, Math.floor(availH / compBars.length));
+      const barThickness = compBars.length >= 6 ? 15 : (compBars.length >= 5 ? 18 : 22);
 
-        const trackX = 195;
-        const trackW = 310;
-        roundRectPath(ctx, trackX, ry, trackW, 24, 7);
+      compBars.forEach((b, i) => {
+        const ry = chart2Y + 55 + i * rowSpacing;
+        ctx.fillStyle = '#475569';
+        ctx.font = `700 13.5px ${fontSans}`;
+        ctx.fillText(b.label, 70, ry + barThickness - 3);
+
+        const trackX = 185;
+        const trackW = 320;
+        roundRectPath(ctx, trackX, ry, trackW, barThickness, 6);
         ctx.fillStyle = '#F1F5F9';
         ctx.fill();
 
         const fillW = Math.max(b.mins > 0 ? 10 : 0, (b.mins / maxMin) * trackW);
         if (fillW > 0) {
-          roundRectPath(ctx, trackX, ry, fillW, 24, 7);
+          roundRectPath(ctx, trackX, ry, fillW, barThickness, 6);
           ctx.fillStyle = b.color;
           ctx.fill();
         }
 
         ctx.fillStyle = '#0F172A';
-        ctx.font = `800 15px ${fontMono}`;
-        ctx.fillText(`${b.mins.toFixed(1)} min`, trackX + trackW + 14, ry + 18);
+        ctx.font = `800 13.5px ${fontMono}`;
+        ctx.fillText(`${b.mins.toFixed(1)} min`, trackX + trackW + 14, ry + barThickness - 3);
       });
 
-      // Tarjeta Derecha: Indicadores de Productividad de Estiba
       const rx = 44 + leftCardW + 20;
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
@@ -2220,7 +2934,6 @@
 
       const palletsPerHour = rec.estibaMs > 0 ? (rec.pallets / (rec.estibaMs / 3600000)).toFixed(1) : '0.0';
 
-      // Sub-caja 1: Pallets / Hora
       roundRectPath(ctx, rx + 22, chart2Y + 56, rightCardW - 44, 86, 12);
       ctx.fillStyle = '#F0FDF4';
       ctx.fill();
@@ -2235,7 +2948,6 @@
       ctx.font = `800 32px ${fontMono}`;
       ctx.fillText(`${palletsPerHour} plt/h`, rx + 36, chart2Y + 122);
 
-      // Sub-caja 2: Minutos / Pallet
       roundRectPath(ctx, rx + 22, chart2Y + 156, rightCardW - 44, 86, 12);
       ctx.fillStyle = '#EFF6FF';
       ctx.fill();
@@ -2250,13 +2962,11 @@
       ctx.font = `800 32px ${fontMono}`;
       ctx.fillText(`${rec.minPerPallet} min`, rx + 36, chart2Y + 222);
 
-      // 5. SECCIÓN INFERIOR: EQUIPO OPERATIVO + DETALLE DE INCIDENCIAS / EVENTOS
-      const bottomY = 964;
+      const bottomY = 964 + yOffset;
       const bottomH = 310;
       const teamW = 390;
       const logW = W - 88 - teamW - 20;
 
-      // Tarjeta Izquierda: Equipo Operativo Asignado
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
       ctx.shadowBlur = 10;
@@ -2276,36 +2986,35 @@
 
       ctx.fillStyle = '#64748B';
       ctx.font = `700 13px ${fontSans}`;
-      ctx.fillText(`ESTIBADORES / OPERADORES (${rec.operators.length})`, 68, bottomY + 68);
+      ctx.fillText(`ESTIBADORES / OPERADORES (${rec.operators.length})`, 68, bottomY + 66);
 
-      let opY = bottomY + 94;
+      let opY = bottomY + 92;
       rec.operators.forEach((op, idx) => {
-        roundRectPath(ctx, 68, opY - 20, teamW - 48, 34, 8);
+        roundRectPath(ctx, 68, opY - 19, teamW - 48, 32, 8);
         ctx.fillStyle = '#F8FAFC';
         ctx.fill();
         ctx.fillStyle = '#0F172A';
-        ctx.font = `700 15px ${fontSans}`;
+        ctx.font = `700 14px ${fontSans}`;
         ctx.fillText(`${idx + 1}. ${op}`, 80, opY + 2);
-        opY += 42;
+        opY += 38;
       });
 
       if (rec.hasSensor) {
-        const insY = Math.max(opY + 12, bottomY + 216);
+        const insY = Math.max(opY + 10, bottomY + 214);
         ctx.fillStyle = '#D97706';
-        ctx.font = `800 13px ${fontSans}`;
+        ctx.font = `800 12px ${fontSans}`;
         ctx.fillText('INSPECTOR SENASA', 68, insY);
 
-        roundRectPath(ctx, 68, insY + 10, teamW - 48, 36, 8);
+        roundRectPath(ctx, 68, insY + 8, teamW - 48, 34, 8);
         ctx.fillStyle = '#FFFBEB';
         ctx.fill();
         ctx.strokeStyle = '#FDE68A';
         ctx.stroke();
         ctx.fillStyle = '#92400E';
-        ctx.font = `700 15px ${fontSans}`;
-        ctx.fillText(rec.senasaInspector || 'No registrado', 80, insY + 33);
+        ctx.font = `700 14px ${fontSans}`;
+        ctx.fillText(rec.senasaInspector || 'No registrado', 80, insY + 30);
       }
 
-      // Tarjeta Derecha: Bitácora de Incidencias e Intervenciones
       const lx = 44 + teamW + 20;
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
@@ -2322,9 +3031,11 @@
 
       ctx.fillStyle = '#0F172A';
       ctx.font = `800 17px ${fontSans}`;
-      ctx.fillText('BITÁCORA DE PARADAS E INTERVENCIONES', lx + 24, bottomY + 36);
+      ctx.fillText('BITÁCORA DE ETAPAS E INCIDENCIAS', lx + 24, bottomY + 36);
 
-      const specialEvents = (rec.events || []).filter(e => e.type === 'SENASA_START' || e.type === 'INCIDENT_START');
+      const specialEvents = (rec.events || []).filter(e =>
+        ['SECURITY_START', 'PREWAIT_START', 'SENASA_START', 'CURTAIN_START', 'INCIDENT_START'].includes(e.type)
+      );
 
       if (specialEvents.length === 0) {
         roundRectPath(ctx, lx + 24, bottomY + 62, logW - 48, 72, 12);
@@ -2340,26 +3051,29 @@
         let evY = bottomY + 58;
         const maxVisible = 4;
         specialEvents.slice(0, maxVisible).forEach(ev => {
-          const isSenasa = ev.type === 'SENASA_START';
+          let bg = '#FEF2F2', border = '#FECACA', pillBg = '#EF4444', pillTxt = '#FFFFFF';
+          if (ev.type === 'SENASA_START') { bg = '#FFFBEB'; border = '#FDE68A'; pillBg = '#F59E0B'; pillTxt = '#0F172A'; }
+          if (ev.type === 'SECURITY_START') { bg = '#EEF2FF'; border = '#C7D2FE'; pillBg = '#6366F1'; pillTxt = '#FFFFFF'; }
+          if (ev.type === 'PREWAIT_START') { bg = '#FFF7ED'; border = '#FED7AA'; pillBg = '#F97316'; pillTxt = '#FFFFFF'; }
+          if (ev.type === 'CURTAIN_START') { bg = '#FAF5FF'; border = '#E9D5FF'; pillBg = '#A855F7'; pillTxt = '#FFFFFF'; }
+
           roundRectPath(ctx, lx + 24, evY, logW - 48, 52, 10);
-          ctx.fillStyle = isSenasa ? '#FFFBEB' : '#FEF2F2';
+          ctx.fillStyle = bg;
           ctx.fill();
-          ctx.strokeStyle = isSenasa ? '#FDE68A' : '#FECACA';
+          ctx.strokeStyle = border;
           ctx.stroke();
 
-          // Pill duración a la derecha
           const durText = formatDurationHuman(ev.durationMs);
           ctx.font = `800 13px ${fontMono}`;
           const durW = ctx.measureText(durText).width + 20;
           roundRectPath(ctx, lx + logW - 36 - durW, evY + 12, durW, 28, 7);
-          ctx.fillStyle = isSenasa ? '#F59E0B' : '#EF4444';
+          ctx.fillStyle = pillBg;
           ctx.fill();
-          ctx.fillStyle = isSenasa ? '#0F172A' : '#FFFFFF';
+          ctx.fillStyle = pillTxt;
           ctx.fillText(durText, lx + logW - 36 - durW + 10, evY + 30);
 
-          // Texto del evento
           ctx.fillStyle = '#1E293B';
-          ctx.font = `700 14px ${fontSans}`;
+          ctx.font = `700 13.5px ${fontSans}`;
           const cleanText = ev.reason || ev.label;
           drawWrappedText(ctx, cleanText, lx + 38, evY + 23, logW - 95 - durW, 18, 2);
 
@@ -2373,16 +3087,13 @@
         }
       }
 
-      // 6. PIE DE PÁGINA DISCRETO
       ctx.fillStyle = '#64748B';
       ctx.font = `600 14px ${fontSans}`;
       const footerText = 'Generado por Control de Tiempos de Estiba • Despacho Agroexportación';
       const fw = ctx.measureText(footerText).width;
       ctx.fillText(footerText, (W - fw) / 2, H - 28);
 
-      // Actualizar vista previa <img>
-      const dataUrl = canvas.toDataURL('image/png');
-      document.getElementById('powerbi-preview-img').src = dataUrl;
+      document.getElementById('powerbi-preview-img').src = canvas.toDataURL('image/png');
     }
 
     function downloadPowerBIImage() {
@@ -2422,12 +3133,9 @@
             });
             showToast('Imagen compartida exitosamente', '📤');
           } catch (err) {
-            if (err.name !== 'AbortError') {
-              downloadPowerBIImage();
-            }
+            if (err.name !== 'AbortError') downloadPowerBIImage();
           }
         } else {
-          // Fallback automático a descarga si el navegador de escritorio no soporta Web Share con archivos
           downloadPowerBIImage();
           showToast('Imagen descargada (lista para adjuntar en WhatsApp)', '📲');
         }

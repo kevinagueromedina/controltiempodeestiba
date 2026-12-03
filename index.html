@@ -1396,7 +1396,6 @@
       const btnIncidentSub = document.getElementById('btn-incident-sub');
       const btnIncidentPill = document.getElementById('btn-incident-pill');
 
-      // Ocultar por defecto los botones de etapas previas (Seguridad y Pre-Carga)
       actionSecurity.classList.add('hidden');
       actionPreWaitPanel.classList.add('hidden');
       actionResumeEstiba.classList.add('hidden');
@@ -1461,7 +1460,6 @@
         badgeSecurity.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-500/20 text-indigo-300';
         badgeSecurity.textContent = 'Inspeccionando';
 
-        // Solo visible mientras Seguridad está inspeccionando
         actionSecurity.classList.remove('hidden');
       } else if (phase === 'PRE_LOAD_WAIT') {
         pill.className = 'px-3 py-1.5 rounded-xl bg-orange-950/90 border border-orange-400/60 flex items-center gap-2';
@@ -1473,7 +1471,6 @@
         badgePreWait.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300';
         badgePreWait.textContent = 'Corriendo';
 
-        // Solo visible antes de iniciar el Tiempo Neto de Estiba
         actionPreWaitPanel.classList.remove('hidden');
       } else if (phase === 'ESTIBA') {
         pill.className = 'px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-500/40 flex items-center gap-2';
@@ -2507,6 +2504,16 @@
       return y + lineHeight;
     }
 
+    function formatEventLabelForReport(ev) {
+      if (ev.type === 'SECURITY_START') {
+        return 'Inspección Seguridad Patrimonial';
+      }
+      if (ev.type === 'SENASA_START') {
+        return String(ev.label || 'Intervención SENASA').replace(/\s*\([^)]*\)\s*$/, '').trim();
+      }
+      return ev.reason || ev.label || '';
+    }
+
     function renderPowerBICanvas(rec) {
       const canvas = document.getElementById('powerbi-canvas');
       const ctx = canvas.getContext('2d');
@@ -2515,14 +2522,49 @@
       const hasCur = !!(rec.hasCurtainPlacement || rec.curtainMs > 0);
       const hasExtraRow = hasSec || hasPreWait || hasCur;
 
-      const W = 1080;
-      const H = hasExtraRow ? 1495 : 1350;
-      canvas.width = W;
-      canvas.height = H;
+      const specialEvents = (rec.events || []).filter(e =>
+        ['SECURITY_START', 'PREWAIT_START', 'SENASA_START', 'CURTAIN_START', 'INCIDENT_START'].includes(e.type)
+      );
 
+      const W = 1080;
       const fontSans = 'Inter, system-ui, -apple-system, sans-serif';
       const fontMono = '"JetBrains Mono", monospace';
       const qaraVal = rec.qara || rec.plate || 'S/N';
+
+      // Calcular filas de leyenda de forma dinámica con palabras completas
+      const legendItems = [
+        ...(hasSec ? [{ color: '#6366F1', label: `Seguridad (${rec.securityPct || 0}%)` }] : []),
+        ...(hasPreWait ? [{ color: '#F97316', label: `Espera Pre-Estiba (${rec.preWaitPct || 0}%)` }] : []),
+        { color: '#10B981', label: `Estiba (${rec.efficiencyPct}%)` },
+        ...(rec.hasSensor ? [{ color: '#F59E0B', label: `SENASA (${rec.senasaPct}%)` }] : []),
+        ...(hasCur ? [{ color: '#A855F7', label: `Cortina (${rec.curtainPct || 0}%)` }] : []),
+        { color: '#EF4444', label: `Incidencias (${rec.incidentPct}%)` }
+      ];
+
+      ctx.font = `700 13.5px ${fontSans}`;
+      const legendMaxX = W - 64;
+      const legendStartX = 68;
+      let testLegX = legendStartX;
+      let legendRows = 1;
+      legendItems.forEach(item => {
+        const itemW = ctx.measureText(item.label).width + 44;
+        if (testLegX > legendStartX && testLegX + itemW > legendMaxX) {
+          legendRows++;
+          testLegX = legendStartX;
+        }
+        testLegX += itemW;
+      });
+      const extraLegendH = (legendRows - 1) * 30;
+
+      const teamBlockHeight = 86 + (rec.operators.length * 38) + (hasSec ? 72 : 0) + (rec.hasSensor ? 72 : 0) + 18;
+      const eventsBlockHeight = specialEvents.length === 0 ? 156 : (76 + specialEvents.length * 60);
+      const bottomH = Math.max(310, teamBlockHeight, eventsBlockHeight);
+
+      const yOffset = (hasExtraRow ? 144 : 0) + extraLegendH;
+      const bottomY = 964 + yOffset;
+      const H = bottomY + bottomH + 62;
+      canvas.width = W;
+      canvas.height = H;
 
       ctx.fillStyle = '#F1F5F9';
       ctx.fillRect(0, 0, W, H);
@@ -2665,7 +2707,6 @@
         ctx.fillText(k.sub, kx + 16, kpiY + 124);
       });
 
-      let yOffset = 0;
       if (hasExtraRow) {
         const optY = 438;
         const optH = 128;
@@ -2674,36 +2715,27 @@
           optCards.push({
             title: 'SEGURIDAD PATRIMONIAL',
             value: formatDuration(rec.securityMs || 0),
-            pctBadge: `${rec.securityPct || 0}%`,
-            sub: rec.securityAgent ? `Insp.: ${rec.securityAgent}` : 'Inspección previa',
+            sub: `${rec.securityPct || 0}% del tiempo total`,
             barColor: '#6366F1',
-            valColor: '#4F46E5',
-            pillBg: '#EEF2FF',
-            pillTxt: '#4338CA'
+            valColor: '#4F46E5'
           });
         }
         if (hasPreWait) {
           optCards.push({
             title: 'ESPERA PRE-ESTIBA',
             value: formatDuration(rec.preWaitMs || 0),
-            pctBadge: `${rec.preWaitPct || 0}%`,
-            sub: 'Calibración / Calidad / Fruta',
+            sub: `${rec.preWaitPct || 0}% del tiempo total`,
             barColor: '#F97316',
-            valColor: '#EA580C',
-            pillBg: '#FFF7ED',
-            pillTxt: '#C2410C'
+            valColor: '#EA580C'
           });
         }
         if (hasCur) {
           optCards.push({
             title: 'COLOCACIÓN CORTINA',
             value: formatDuration(rec.curtainMs || 0),
-            pctBadge: `${rec.curtainPct || 0}%`,
-            sub: 'Etapa final pre-cierre',
+            sub: `${rec.curtainPct || 0}% del tiempo total`,
             barColor: '#A855F7',
-            valColor: '#7E22CE',
-            pillBg: '#FAF5FF',
-            pillTxt: '#6B21A8'
+            valColor: '#7E22CE'
           });
         }
 
@@ -2737,24 +2769,14 @@
           ctx.font = `800 28px ${fontMono}`;
           ctx.fillText(oc.value, ox + 16, optY + 72);
 
-          ctx.font = `700 12.5px ${fontSans}`;
-          const badgeW = ctx.measureText(oc.pctBadge).width + 16;
-          roundRectPath(ctx, ox + optW - 16 - badgeW, optY + 49, badgeW, 25, 7);
-          ctx.fillStyle = oc.pillBg;
-          ctx.fill();
-          ctx.fillStyle = oc.pillTxt;
-          ctx.fillText(oc.pctBadge, ox + optW - 16 - badgeW + 8, optY + 66);
-
           ctx.fillStyle = '#475569';
-          ctx.font = `600 13px ${fontSans}`;
-          drawWrappedText(ctx, oc.sub, ox + 16, optY + 104, optW - 32, 17, 1);
+          ctx.font = `600 13.5px ${fontSans}`;
+          ctx.fillText(oc.sub, ox + 16, optY + 104);
         });
-
-        yOffset = 144;
       }
 
-      const chart1Y = 444 + yOffset;
-      const chart1H = 205;
+      const chart1Y = (hasExtraRow ? 588 : 444);
+      const chart1H = 205 + extraLegendH;
 
       ctx.save();
       ctx.shadowColor = 'rgba(15, 23, 42, 0.05)';
@@ -2823,29 +2845,26 @@
       });
       ctx.restore();
 
-      const legendItems = [
-        ...(hasSec ? [{ color: '#6366F1', label: `Seg. (${rec.securityPct || 0}%)` }] : []),
-        ...(hasPreWait ? [{ color: '#F97316', label: `Espera Pre (${rec.preWaitPct || 0}%)` }] : []),
-        { color: '#10B981', label: `Estiba (${rec.efficiencyPct}%)` },
-        ...(rec.hasSensor ? [{ color: '#F59E0B', label: `SENASA (${rec.senasaPct}%)` }] : []),
-        ...(hasCur ? [{ color: '#A855F7', label: `Cortina (${rec.curtainPct || 0}%)` }] : []),
-        { color: '#EF4444', label: `Incid. (${rec.incidentPct}%)` }
-      ];
-
-      let legX = 72;
-      const legY = chart1Y + 158;
+      // Dibujar leyenda envolvente con palabras completas
+      let legX = legendStartX;
+      let legY = chart1Y + 156;
       ctx.font = `700 13.5px ${fontSans}`;
       legendItems.forEach(item => {
+        const itemW = ctx.measureText(item.label).width + 44;
+        if (legX > legendStartX && legX + itemW > legendMaxX) {
+          legX = legendStartX;
+          legY += 30;
+        }
         roundRectPath(ctx, legX, legY - 12, 14, 14, 4);
         ctx.fillStyle = item.color;
         ctx.fill();
 
         ctx.fillStyle = '#334155';
-        ctx.fillText(item.label, legX + 19, legY + 1);
-        legX += ctx.measureText(item.label).width + 30;
+        ctx.fillText(item.label, legX + 20, legY + 1);
+        legX += itemW;
       });
 
-      const chart2Y = 672 + yOffset;
+      const chart2Y = chart1Y + chart1H + 24;
       const chart2H = 268;
       const leftCardW = 630;
       const rightCardW = W - 88 - leftCardW - 20;
@@ -2962,8 +2981,6 @@
       ctx.font = `800 32px ${fontMono}`;
       ctx.fillText(`${rec.minPerPallet} min`, rx + 36, chart2Y + 222);
 
-      const bottomY = 964 + yOffset;
-      const bottomH = 310;
       const teamW = 390;
       const logW = W - 88 - teamW - 20;
 
@@ -2999,8 +3016,26 @@
         opY += 38;
       });
 
+      if (hasSec) {
+        const secY = opY + 8;
+        ctx.fillStyle = '#4F46E5';
+        ctx.font = `800 12px ${fontSans}`;
+        ctx.fillText('INSPECTOR SEG. PATRIMONIAL', 68, secY);
+
+        roundRectPath(ctx, 68, secY + 8, teamW - 48, 34, 8);
+        ctx.fillStyle = '#EEF2FF';
+        ctx.fill();
+        ctx.strokeStyle = '#C7D2FE';
+        ctx.stroke();
+        ctx.fillStyle = '#3730A3';
+        ctx.font = `700 14px ${fontSans}`;
+        drawWrappedText(ctx, rec.securityAgent || 'No registrado', 80, secY + 30, teamW - 72, 18, 1);
+
+        opY = secY + 56;
+      }
+
       if (rec.hasSensor) {
-        const insY = Math.max(opY + 10, bottomY + 214);
+        const insY = opY + 8;
         ctx.fillStyle = '#D97706';
         ctx.font = `800 12px ${fontSans}`;
         ctx.fillText('INSPECTOR SENASA', 68, insY);
@@ -3012,7 +3047,7 @@
         ctx.stroke();
         ctx.fillStyle = '#92400E';
         ctx.font = `700 14px ${fontSans}`;
-        ctx.fillText(rec.senasaInspector || 'No registrado', 80, insY + 30);
+        drawWrappedText(ctx, rec.senasaInspector || 'No registrado', 80, insY + 30, teamW - 72, 18, 1);
       }
 
       const lx = 44 + teamW + 20;
@@ -3033,10 +3068,6 @@
       ctx.font = `800 17px ${fontSans}`;
       ctx.fillText('BITÁCORA DE ETAPAS E INCIDENCIAS', lx + 24, bottomY + 36);
 
-      const specialEvents = (rec.events || []).filter(e =>
-        ['SECURITY_START', 'PREWAIT_START', 'SENASA_START', 'CURTAIN_START', 'INCIDENT_START'].includes(e.type)
-      );
-
       if (specialEvents.length === 0) {
         roundRectPath(ctx, lx + 24, bottomY + 62, logW - 48, 72, 12);
         ctx.fillStyle = '#F0FDF4';
@@ -3049,8 +3080,7 @@
         ctx.fillText('✓ Operación fluida sin incidencias registradas', lx + 44, bottomY + 103);
       } else {
         let evY = bottomY + 58;
-        const maxVisible = 4;
-        specialEvents.slice(0, maxVisible).forEach(ev => {
+        specialEvents.forEach(ev => {
           let bg = '#FEF2F2', border = '#FECACA', pillBg = '#EF4444', pillTxt = '#FFFFFF';
           if (ev.type === 'SENASA_START') { bg = '#FFFBEB'; border = '#FDE68A'; pillBg = '#F59E0B'; pillTxt = '#0F172A'; }
           if (ev.type === 'SECURITY_START') { bg = '#EEF2FF'; border = '#C7D2FE'; pillBg = '#6366F1'; pillTxt = '#FFFFFF'; }
@@ -3074,17 +3104,11 @@
 
           ctx.fillStyle = '#1E293B';
           ctx.font = `700 13.5px ${fontSans}`;
-          const cleanText = ev.reason || ev.label;
+          const cleanText = formatEventLabelForReport(ev);
           drawWrappedText(ctx, cleanText, lx + 38, evY + 23, logW - 95 - durW, 18, 2);
 
           evY += 60;
         });
-
-        if (specialEvents.length > maxVisible) {
-          ctx.fillStyle = '#64748B';
-          ctx.font = `700 13px ${fontSans}`;
-          ctx.fillText(`+ ${specialEvents.length - maxVisible} evento(s) adicional(es) registrado(s)`, lx + 26, evY + 12);
-        }
       }
 
       ctx.fillStyle = '#64748B';

@@ -1,13 +1,11 @@
-<!DOCTYPE html>
-<html lang="es" class="dark">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<!DOCTYPE html><html lang="es" class="dark"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
   <title>Control de Tiempos de Estiba - Despacho</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@600;700;800&amp;display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       darkMode: 'class',
@@ -41,7 +39,7 @@
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+<body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-[1024px] flex flex-col selection:bg-blue-500 selection:text-white" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
   <!-- BARRA SUPERIOR FIJA -->
   <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 shadow-lg">
@@ -49,7 +47,7 @@
       <div class="flex items-center gap-2.5">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-md shadow-blue-950/50 border border-blue-400/20 shrink-0">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6l4 2m6-2a10 10 0 11-20 0 10 10 0 0120 0z"></path>
           </svg>
         </div>
         <div>
@@ -59,10 +57,10 @@
       </div>
 
       <div class="flex items-center gap-1.5 bg-slate-950 p-1 rounded-xl border border-slate-800">
-        <button id="nav-active-btn" onclick="switchTab('active')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow">
+        <button id="nav-active-btn" onclick="switchTab(&#39;active&#39;)" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all bg-blue-600 text-white shadow">
           Operación
         </button>
-        <button id="nav-history-btn" onclick="switchTab('history')" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
+        <button id="nav-history-btn" onclick="switchTab(&#39;history&#39;)" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
           <span>Historial</span>
           <span id="history-badge" class="bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded-md text-[11px] font-mono">0</span>
         </button>
@@ -108,23 +106,18 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
             <div>
               <label for="input-container" class="block text-xs font-semibold text-slate-300 mb-1.5">N° Contenedor *</label>
-              <input id="input-container" type="text" placeholder="Ej. MNBU1234567" maxlength="15"
-                oninput="validateContainerInput(this.value)"
-                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold uppercase placeholder:text-slate-600 outline-none transition" />
+              <input id="input-container" type="text" placeholder="Ej. MNBU1234567" maxlength="15" oninput="validateContainerInput(this.value)" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold uppercase placeholder:text-slate-600 outline-none transition">
               <p id="container-validation-msg" class="text-[11px] text-slate-500 mt-1 hidden"></p>
             </div>
             <div>
               <label for="input-qara" class="block text-xs font-semibold text-slate-300 mb-1.5">QARA (N° Despacho)</label>
-              <input id="input-qara" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ej. 2045"
-                oninput="this.value = this.value.replace(/\D/g, '')"
-                class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold placeholder:text-slate-600 outline-none transition" />
+              <input id="input-qara" type="text" inputmode="numeric" pattern="[0-9]*" placeholder="Ej. 2045" oninput="this.value = this.value.replace(/\D/g, &#39;&#39;)" class="w-full bg-slate-950 border border-slate-700 focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 rounded-xl px-3.5 py-3 text-white font-mono font-bold placeholder:text-slate-600 outline-none transition">
             </div>
             <div>
               <label for="input-pallets" class="block text-xs font-semibold text-slate-300 mb-1.5">Pallets Objetivo</label>
               <div class="flex items-center bg-slate-950 border border-slate-700 rounded-xl overflow-hidden">
                 <button type="button" onclick="adjustPallets(-1)" class="px-3.5 py-3 text-slate-300 hover:bg-slate-800 font-bold text-lg active:bg-slate-700">−</button>
-                <input id="input-pallets" type="number" value="20" min="1" max="40"
-                  class="w-full bg-transparent text-center text-white font-mono font-bold outline-none" />
+                <input id="input-pallets" type="number" value="20" min="1" max="40" class="w-full bg-transparent text-center text-white font-mono font-bold outline-none">
                 <button type="button" onclick="adjustPallets(1)" class="px-3.5 py-3 text-slate-300 hover:bg-slate-800 font-bold text-lg active:bg-slate-700">+</button>
               </div>
             </div>
@@ -142,8 +135,7 @@
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-2">Equipo Utilizado en Rampa</label>
             <div class="grid grid-cols-2 gap-3">
-              <button type="button" id="btn-equip-montacargas" onclick="selectEquipment('Montacargas')"
-                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-blue-500 bg-blue-950/40 text-white shadow-md">
+              <button type="button" id="btn-equip-montacargas" onclick="selectEquipment(&#39;Montacargas&#39;)" class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-blue-500 bg-blue-950/40 text-white shadow-md">
                 <div class="flex items-center justify-between">
                   <span class="text-xl">🚜</span>
                   <span id="check-equip-montacargas" class="w-5 h-5 rounded-full bg-blue-500 text-white flex items-center justify-center text-xs font-bold">✓</span>
@@ -152,8 +144,7 @@
                 <span class="text-[11px] text-slate-400">Carga mecanizada rápida</span>
               </button>
 
-              <button type="button" id="btn-equip-stocka" onclick="selectEquipment('Stocka')"
-                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700">
+              <button type="button" id="btn-equip-stocka" onclick="selectEquipment(&#39;Stocka&#39;)" class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700">
                 <div class="flex items-center justify-between">
                   <span class="text-xl">🛞</span>
                   <span id="check-equip-stocka" class="w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-bold">✓</span>
@@ -168,8 +159,7 @@
           <div>
             <label class="block text-xs font-semibold text-slate-300 mb-2">Protocolo de Tratamiento de Frío (Sensores)</label>
             <div class="grid grid-cols-2 gap-3">
-              <button type="button" id="btn-sensor-no" onclick="selectSensorProtocol(false)"
-                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-emerald-500 bg-emerald-950/30 text-white shadow-md">
+              <button type="button" id="btn-sensor-no" onclick="selectSensorProtocol(false)" class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-emerald-500 bg-emerald-950/30 text-white shadow-md">
                 <div class="flex items-center justify-between">
                   <span class="text-xl">❄️</span>
                   <span id="check-sensor-no" class="w-5 h-5 rounded-full bg-emerald-500 text-slate-950 flex items-center justify-center text-xs font-extrabold">✓</span>
@@ -178,8 +168,7 @@
                 <span class="text-[11px] text-slate-400">Despacho estándar directo</span>
               </button>
 
-              <button type="button" id="btn-sensor-yes" onclick="selectSensorProtocol(true)"
-                class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700">
+              <button type="button" id="btn-sensor-yes" onclick="selectSensorProtocol(true)" class="p-3.5 rounded-xl border-2 text-left transition-all flex flex-col gap-1 border-slate-800 bg-slate-950/60 text-slate-400 hover:border-slate-700">
                 <div class="flex items-center justify-between">
                   <span class="text-xl">🌡️</span>
                   <span id="check-sensor-yes" class="w-5 h-5 rounded-full bg-slate-800 text-transparent flex items-center justify-center text-xs font-extrabold">✓</span>
@@ -195,10 +184,8 @@
             <label class="block text-xs font-bold uppercase tracking-wider text-slate-300">Controles de Tiempo Adicionales (Opcionales)</label>
 
             <!-- Casillero 1: Inspección Contenedor (Seguridad Patrimonial) -->
-            <label for="chk-security-inspection" id="box-security-option"
-              class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-indigo-500/60 cursor-pointer transition select-none">
-              <input id="chk-security-inspection" type="checkbox" onchange="toggleOptionalStages()"
-                class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500/30 cursor-pointer accent-indigo-500" />
+            <label for="chk-security-inspection" id="box-security-option" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-indigo-500/60 cursor-pointer transition select-none">
+              <input id="chk-security-inspection" type="checkbox" onchange="toggleOptionalStages()" class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 text-indigo-500 focus:ring-indigo-500/30 cursor-pointer accent-indigo-500">
               <div class="flex-1">
                 <div class="flex items-center justify-between gap-2">
                   <span class="text-sm font-bold text-slate-100">🛡️ Inspección de Contenedor (Seguridad Patrimonial)</span>
@@ -212,28 +199,24 @@
             <div id="security-agent-wrapper" class="hidden pl-3 border-l-2 border-indigo-500/60 space-y-2.5">
               <div>
                 <label for="input-security-agent-1" class="block text-xs font-semibold text-indigo-300 mb-1">Inspector de Seguridad Patrimonial #1 (Opcional)</label>
-                <input id="input-security-agent-1" list="saved-security-datalist" type="text" placeholder="Nombre del inspector de seguridad #1..."
-                  class="w-full bg-slate-950 border border-indigo-800/70 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-white text-sm placeholder:text-slate-600 outline-none transition" />
+                <input id="input-security-agent-1" list="saved-security-datalist" type="text" placeholder="Nombre del inspector de seguridad #1..." class="w-full bg-slate-950 border border-indigo-800/70 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-white text-sm placeholder:text-slate-600 outline-none transition">
               </div>
               <div>
                 <label for="input-security-agent-2" class="block text-xs font-semibold text-indigo-300 mb-1">Inspector de Seguridad Patrimonial #2 (Opcional)</label>
-                <input id="input-security-agent-2" list="saved-security-datalist" type="text" placeholder="Nombre del inspector de seguridad #2..."
-                  class="w-full bg-slate-950 border border-indigo-800/70 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-white text-sm placeholder:text-slate-600 outline-none transition" />
+                <input id="input-security-agent-2" list="saved-security-datalist" type="text" placeholder="Nombre del inspector de seguridad #2..." class="w-full bg-slate-950 border border-indigo-800/70 focus:border-indigo-400 rounded-xl px-3.5 py-2.5 text-white text-sm placeholder:text-slate-600 outline-none transition">
               </div>
               <datalist id="saved-security-datalist"></datalist>
             </div>
 
-            <!-- Casillero 2: Colocación de Cortina -->
-            <label for="chk-curtain-placement" id="box-curtain-option"
-              class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-purple-500/60 cursor-pointer transition select-none">
-              <input id="chk-curtain-placement" type="checkbox" onchange="toggleOptionalStages()"
-                class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 text-purple-500 focus:ring-purple-500/30 cursor-pointer accent-purple-500" />
+            <!-- Casillero 2: Colocación e Inspección de Cortina -->
+            <label for="chk-curtain-placement" id="box-curtain-option" class="flex items-start gap-3 p-3.5 rounded-xl border border-slate-800 bg-slate-950/70 hover:border-purple-500/60 cursor-pointer transition select-none">
+              <input id="chk-curtain-placement" type="checkbox" onchange="toggleOptionalStages()" class="mt-0.5 w-5 h-5 rounded border-slate-600 bg-slate-900 text-purple-500 focus:ring-purple-500/30 cursor-pointer accent-purple-500">
               <div class="flex-1">
                 <div class="flex items-center justify-between gap-2">
-                  <span class="text-sm font-bold text-slate-100">🪟 Colocación de Cortina (Térmica / Aire)</span>
+                  <span class="text-sm font-bold text-slate-100">🪟 Colocación e Inspección de Cortina (Térmica / Aire)</span>
                   <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60">Al final</span>
                 </div>
-                <p class="text-[11px] text-slate-400 mt-0.5">Habilita un cronómetro específico al terminar de estibar para medir la instalación de la cortina.</p>
+                <p class="text-[11px] text-slate-400 mt-0.5">Habilita un cronómetro específico al terminar de estibar para medir la instalación e inspección de la cortina.</p>
               </div>
             </label>
           </div>
@@ -246,8 +229,7 @@
               <span class="w-6 h-6 rounded-lg bg-blue-600/20 text-blue-400 flex items-center justify-center text-xs font-extrabold">3</span>
               <h3 class="text-sm font-bold uppercase tracking-wider text-slate-200">Personal Asignado</h3>
             </div>
-            <button type="button" id="btn-add-operator" onclick="addOperatorField()"
-              class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-400 px-3 py-1.5 rounded-xl border border-slate-700 transition active:scale-95">
+            <button type="button" id="btn-add-operator" onclick="addOperatorField()" class="text-xs font-bold bg-slate-800 hover:bg-slate-700 text-blue-400 px-3 py-1.5 rounded-xl border border-slate-700 transition active:scale-95">
               + Agregar personal (1/3)
             </button>
           </div>
@@ -260,18 +242,16 @@
             <label for="input-senasa-inspector" class="block text-xs font-bold text-cyan-400 mb-1.5 flex items-center gap-1.5">
               <span>🌡️ Inspector de SENASA Asignado</span>
             </label>
-            <input id="input-senasa-inspector" list="saved-senasa-datalist" type="text" placeholder="Nombre del inspector SENASA..."
-              class="w-full bg-slate-950 border border-cyan-800/70 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 rounded-xl px-3.5 py-3 text-white font-medium placeholder:text-slate-600 outline-none transition" />
+            <input id="input-senasa-inspector" list="saved-senasa-datalist" type="text" placeholder="Nombre del inspector SENASA..." class="w-full bg-slate-950 border border-cyan-800/70 focus:border-cyan-400 focus:ring-2 focus:ring-cyan-500/20 rounded-xl px-3.5 py-3 text-white font-medium placeholder:text-slate-600 outline-none transition">
             <datalist id="saved-senasa-datalist"></datalist>
           </div>
         </div>
 
         <!-- BOTÓN PRINCIPAL DE INICIO -->
-        <button type="button" id="btn-start-dispatch" onclick="startDispatch()"
-          class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/50 border border-emerald-400/30 flex items-center justify-center gap-3 transition transform active:scale-[0.98]">
+        <button type="button" id="btn-start-dispatch" onclick="startDispatch()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-emerald-950/50 border border-emerald-400/30 flex items-center justify-center gap-3 transition transform active:scale-[0.98]">
           <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
-            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z"></path>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
           </svg>
           <span id="btn-start-label">INICIAR CARGA / APERTURA PUERTAS</span>
         </button>
@@ -367,10 +347,10 @@
             <p class="text-[11px] text-slate-400 truncate" id="live-senasa-summary">Inspector: ---</p>
           </div>
 
-          <!-- Cronómetro Colocación de Cortina (Opcional al final) -->
+          <!-- Cronómetro Colocación e Inspección de Cortina (Opcional al final) -->
           <div id="card-timer-curtain" class="hidden bg-slate-900 border-2 border-slate-800 rounded-2xl p-4 transition-all">
             <div class="flex items-center justify-between mb-1">
-              <span class="text-xs font-extrabold uppercase tracking-wider text-purple-400">🪟 Colocación Cortina</span>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-purple-400">🪟 Colocación e Insp. Cortina</span>
               <span id="badge-curtain-state" class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-slate-800 text-slate-400">Pendiente</span>
             </div>
             <div id="timer-curtain" class="font-mono font-extrabold text-3xl text-purple-300 tabular-nums my-1">
@@ -403,8 +383,7 @@
 
           <!-- Botón Acción SEGURIDAD PATRIMONIAL (Solo visible mientras Seguridad está inspeccionando) -->
           <div id="action-security-wrapper" class="hidden">
-            <button type="button" id="btn-toggle-security" onclick="finishSecurityInspection()"
-              class="w-full py-4 px-5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 border-2 border-indigo-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]">
+            <button type="button" id="btn-toggle-security" onclick="finishSecurityInspection()" class="w-full py-4 px-5 rounded-2xl bg-indigo-500 hover:bg-indigo-400 border-2 border-indigo-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]">
               <div class="flex items-center gap-3">
                 <span class="text-2xl">🛡️</span>
                 <div class="text-left">
@@ -428,26 +407,21 @@
             </div>
 
             <div class="grid grid-cols-2 gap-2">
-              <button type="button" onclick="tagPreWaitReason('Calibración de sensores')"
-                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+              <button type="button" onclick="tagPreWaitReason(&#39;Calibración de sensores&#39;)" class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
                 🌡️ Calibración sensores
               </button>
-              <button type="button" onclick="tagPreWaitReason('Inspección de fruta SENASA')"
-                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+              <button type="button" onclick="tagPreWaitReason(&#39;Inspección de fruta SENASA&#39;)" class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
                 🫐 Insp. fruta SENASA
               </button>
-              <button type="button" onclick="tagPreWaitReason('Observación de Calidad')"
-                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+              <button type="button" onclick="tagPreWaitReason(&#39;Observación de Calidad&#39;)" class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
                 🔍 Observación Calidad
               </button>
-              <button type="button" onclick="tagPreWaitReason('Carga aún no lista')"
-                class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
+              <button type="button" onclick="tagPreWaitReason(&#39;Carga aún no lista&#39;)" class="text-left px-3 py-2 rounded-xl bg-slate-900/90 hover:bg-orange-950 border border-orange-500/40 text-xs font-semibold text-orange-200 transition active:scale-95">
                 📦 Carga aún no lista
               </button>
             </div>
 
-            <button type="button" onclick="startActualEstibaFromWait()"
-              class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl border border-emerald-200 transition active:scale-[0.98]">
+            <button type="button" onclick="startActualEstibaFromWait()" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl border border-emerald-200 transition active:scale-[0.98]">
               <div class="flex items-center gap-3">
                 <span class="text-2xl">📦</span>
                 <div class="text-left">
@@ -461,8 +435,7 @@
 
           <!-- Botón para reanudar estiba si el usuario finalizó cortina pero necesita volver a estibar -->
           <div id="action-resume-estiba-wrapper" class="hidden">
-            <button type="button" onclick="resumeEstibaFromReady()"
-              class="w-full py-3.5 px-5 rounded-2xl bg-emerald-950/80 hover:bg-emerald-900/90 border-2 border-emerald-500/70 text-emerald-200 font-extrabold text-sm flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+            <button type="button" onclick="resumeEstibaFromReady()" class="w-full py-3.5 px-5 rounded-2xl bg-emerald-950/80 hover:bg-emerald-900/90 border-2 border-emerald-500/70 text-emerald-200 font-extrabold text-sm flex items-center justify-between shadow-lg transition active:scale-[0.98]">
               <div class="flex items-center gap-3">
                 <span class="text-xl">📦</span>
                 <div class="text-left">
@@ -476,8 +449,7 @@
 
           <!-- Botón Acción SENASA -->
           <div id="action-senasa-wrapper" class="hidden">
-            <button type="button" id="btn-toggle-senasa" onclick="toggleSenasa()"
-              class="w-full py-4 px-5 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900/90 border-2 border-cyan-500/70 text-cyan-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+            <button type="button" id="btn-toggle-senasa" onclick="toggleSenasa()" class="w-full py-4 px-5 rounded-2xl bg-cyan-950/80 hover:bg-cyan-900/90 border-2 border-cyan-500/70 text-cyan-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
               <div class="flex items-center gap-3">
                 <span class="text-2xl">🌡️</span>
                 <div class="text-left">
@@ -490,8 +462,7 @@
           </div>
 
           <!-- Botón Acción INCIDENCIA -->
-          <button type="button" id="btn-toggle-incident" onclick="handleIncidentButton()"
-            class="w-full py-4 px-5 rounded-2xl bg-amber-950/70 hover:bg-amber-900/80 border-2 border-amber-500/70 text-amber-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+          <button type="button" id="btn-toggle-incident" onclick="handleIncidentButton()" class="w-full py-4 px-5 rounded-2xl bg-amber-950/70 hover:bg-amber-900/80 border-2 border-amber-500/70 text-amber-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
             <div class="flex items-center gap-3">
               <span class="text-2xl">⚠️</span>
               <div class="text-left">
@@ -502,15 +473,14 @@
             <span id="btn-incident-pill" class="bg-amber-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Pausar</span>
           </button>
 
-          <!-- Botón Acción COLOCACIÓN DE CORTINA -->
+          <!-- Botón Acción COLOCACIÓN E INSPECCIÓN DE CORTINA -->
           <div id="action-curtain-wrapper" class="hidden">
-            <button type="button" id="btn-toggle-curtain" onclick="toggleCurtainPlacement()"
-              class="w-full py-4 px-5 rounded-2xl bg-purple-950/80 hover:bg-purple-900/90 border-2 border-purple-500/70 text-purple-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
+            <button type="button" id="btn-toggle-curtain" onclick="toggleCurtainPlacement()" class="w-full py-4 px-5 rounded-2xl bg-purple-950/80 hover:bg-purple-900/90 border-2 border-purple-500/70 text-purple-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]">
               <div class="flex items-center gap-3">
                 <span class="text-2xl">🪟</span>
                 <div class="text-left">
-                  <div id="btn-curtain-title">INICIAR COLOCACIÓN DE CORTINA</div>
-                  <div id="btn-curtain-sub" class="text-xs font-normal text-purple-300/80">Detiene estiba para instalar cortina final</div>
+                  <div id="btn-curtain-title">INICIAR COLOCACIÓN E INSP. CORTINA</div>
+                  <div id="btn-curtain-sub" class="text-xs font-normal text-purple-300/80">Detiene estiba para instalar e inspeccionar cortina final</div>
                 </div>
               </div>
               <span id="btn-curtain-pill" class="bg-purple-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase">Iniciar</span>
@@ -533,10 +503,9 @@
 
         <!-- BOTÓN FINALIZAR DESPACHO -->
         <div class="pt-2">
-          <button type="button" id="btn-main-close-doors" onclick="openConfirmCloseModal()"
-            class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-rose-950/50 border border-rose-400/30 flex items-center justify-center gap-3 transition active:scale-[0.98]">
+          <button type="button" id="btn-main-close-doors" onclick="openConfirmCloseModal()" class="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-rose-600 to-red-600 hover:from-rose-500 hover:to-red-500 text-white font-extrabold text-base sm:text-lg tracking-wide shadow-xl shadow-rose-950/50 border border-rose-400/30 flex items-center justify-center gap-3 transition active:scale-[0.98]">
             <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
             </svg>
             <span>FINALIZAR CARGA Y CERRAR PUERTAS</span>
           </button>
@@ -608,7 +577,7 @@
             </div>
 
             <div id="sum-curtain-card" class="hidden bg-slate-950/70 border border-purple-900/50 rounded-xl p-3">
-              <span class="text-[11px] font-semibold text-purple-400 block">🪟 Colocación Cortina</span>
+              <span class="text-[11px] font-semibold text-purple-400 block">🪟 Colocación e Insp. Cortina</span>
               <span id="sum-curtain-time" class="font-mono font-bold text-base text-purple-300 mt-0.5 block">00:00:00 (0%)</span>
             </div>
           </div>
@@ -638,31 +607,27 @@
 
         <!-- BOTONES DE EXPORTACIÓN RÁPIDA -->
         <div class="space-y-3">
-          <button type="button" onclick="openPowerBIReportModal()"
-            class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl shadow-amber-950/40 border border-yellow-200/60 transition active:scale-[0.98]">
+          <button type="button" onclick="openPowerBIReportModal()" class="w-full py-4 px-5 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-500 to-amber-400 hover:from-amber-400 hover:to-yellow-300 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-xl shadow-amber-950/40 border border-yellow-200/60 transition active:scale-[0.98]">
             <svg class="w-6 h-6 text-slate-950 shrink-0" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M4 13h3v7H4v-7zm6-5h3v12h-3V8zm6-4h3v16h-3V4z"/>
+              <path d="M4 13h3v7H4v-7zm6-5h3v12h-3V8zm6-4h3v16h-3V4z"></path>
             </svg>
             <span>DESCARGAR REPORTE IMAGEN (POWER BI)</span>
           </button>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <button type="button" onclick="copyCurrentSummaryWhatsApp()"
-              class="py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-950/50 transition active:scale-[0.98]">
+            <button type="button" onclick="copyCurrentSummaryWhatsApp()" class="py-4 px-5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg shadow-emerald-950/50 transition active:scale-[0.98]">
               <span class="text-xl">📲</span>
               <span>COPIAR TEXTO WHATSAPP</span>
             </button>
 
-            <button type="button" onclick="exportHistoryCSV()"
-              class="py-4 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition active:scale-[0.98]">
+            <button type="button" onclick="exportHistoryCSV()" class="py-4 px-5 rounded-2xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2.5 shadow-lg transition active:scale-[0.98]">
               <span class="text-xl">📊</span>
               <span>DESCARGAR EXCEL (CSV)</span>
             </button>
           </div>
         </div>
 
-        <button type="button" onclick="resetForNewDispatch()"
-          class="w-full py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+        <button type="button" onclick="resetForNewDispatch()" class="w-full py-3.5 px-5 rounded-2xl bg-blue-600 hover:bg-blue-500 text-white font-extrabold text-sm sm:text-base flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
           <span>+ INICIAR NUEVO CONTENEDOR</span>
         </button>
 
@@ -679,8 +644,7 @@
           <p class="text-xs text-slate-400">Registros guardados localmente en este dispositivo</p>
         </div>
         <div class="flex items-center gap-2">
-          <button type="button" onclick="exportHistoryCSV()"
-            class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition active:scale-95">
+          <button type="button" onclick="exportHistoryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-extrabold flex items-center gap-1.5 shadow transition active:scale-95">
             <span>📊 Exportar Excel (CSV)</span>
           </button>
         </div>
@@ -710,19 +674,18 @@
       <div>
         <label class="block text-xs font-bold text-slate-300 mb-2">Selecciona Motivo Frecuente:</label>
         <div class="grid grid-cols-2 gap-2" id="incident-presets">
-          <button type="button" onclick="selectIncidentPreset(this, 'Falla de montacargas / stocka')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🚜 Falla de equipo</button>
-          <button type="button" onclick="selectIncidentPreset(this, 'Cambio / reparación de pallet')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🪵 Pallet dañado</button>
-          <button type="button" onclick="selectIncidentPreset(this, 'Espera de fruta / túnel frío')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🫐 Espera de fruta</button>
-          <button type="button" onclick="selectIncidentPreset(this, 'Revisión temperatura / condensación')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🌡️ Control temp / capuchón</button>
-          <button type="button" onclick="selectIncidentPreset(this, 'Espera documentación / precintos')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">📄 Documentos / precintos</button>
-          <button type="button" onclick="selectIncidentPreset(this, 'Otro motivo operativo')" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">📝 Otro motivo</button>
+          <button type="button" onclick="selectIncidentPreset(this, &#39;Falla de montacargas / stocka&#39;)" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🚜 Falla de equipo</button>
+          <button type="button" onclick="selectIncidentPreset(this, &#39;Cambio / reparación de pallet&#39;)" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🪵 Pallet dañado</button>
+          <button type="button" onclick="selectIncidentPreset(this, &#39;Espera de fruta / túnel frío&#39;)" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🫐 Espera de fruta</button>
+          <button type="button" onclick="selectIncidentPreset(this, &#39;Revisión temperatura / condensación&#39;)" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">🌡️ Control temp / capuchón</button>
+          <button type="button" onclick="selectIncidentPreset(this, &#39;Espera documentación / precintos&#39;)" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">📄 Documentos / precintos</button>
+          <button type="button" onclick="selectIncidentPreset(this, &#39;Otro motivo operativo&#39;)" class="preset-btn text-left p-2.5 rounded-xl border border-slate-700 bg-slate-950 text-xs font-semibold text-slate-200 hover:border-amber-500 transition">📝 Otro motivo</button>
         </div>
       </div>
 
       <div>
         <label for="input-incident-detail" class="block text-xs font-bold text-slate-300 mb-1.5">Detalle / Observación (¿Qué pasó?):</label>
-        <input id="input-incident-detail" type="text" placeholder="Ej. Cambio de batería montacargas / pallet 12..."
-          class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white text-sm placeholder:text-slate-600 outline-none" />
+        <input id="input-incident-detail" type="text" placeholder="Ej. Cambio de batería montacargas / pallet 12..." class="w-full bg-slate-950 border border-slate-700 focus:border-amber-500 rounded-xl px-3.5 py-3 text-white text-sm placeholder:text-slate-600 outline-none">
       </div>
 
       <div class="grid grid-cols-2 gap-3 pt-1">
@@ -787,7 +750,7 @@
         <div class="flex items-center gap-2.5">
           <div class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/40 text-amber-400 flex items-center justify-center">
             <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M4 13h3v7H4v-7zm6-5h3v12h-3V8zm6-4h3v16h-3V4z"/>
+              <path d="M4 13h3v7H4v-7zm6-5h3v12h-3V8zm6-4h3v16h-3V4z"></path>
             </svg>
           </div>
           <div>
@@ -798,21 +761,19 @@
         <button type="button" onclick="closePowerBIModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center font-bold transition">✕</button>
       </div>
 
-      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2 flex items-center justify-center max-h-[60vh] overflow-auto">
-        <img id="powerbi-preview-img" alt="Vista previa reporte Power BI" class="w-full max-w-md h-auto rounded-xl shadow-lg border border-slate-800" />
+      <div class="bg-slate-950 border border-slate-800 rounded-2xl p-2 flex items-center justify-center max-h-[614px] overflow-auto" data-stitch-vh="max-h-[614px]===max-h-[60vh]">
+        <img id="powerbi-preview-img" alt="Vista previa reporte Power BI" class="w-full max-w-md h-auto rounded-xl shadow-lg border border-slate-800">
       </div>
 
       <canvas id="powerbi-canvas" width="1080" height="1495" class="hidden"></canvas>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-        <button type="button" onclick="downloadPowerBIImage()"
-          class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+        <button type="button" onclick="downloadPowerBIImage()" class="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
           <span class="text-lg">⬇️</span>
           <span>DESCARGAR PNG</span>
         </button>
 
-        <button type="button" onclick="sharePowerBIImage()"
-          class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
+        <button type="button" onclick="sharePowerBIImage()" class="py-3.5 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-sm flex items-center justify-center gap-2 shadow-lg transition active:scale-[0.98]">
           <span class="text-lg">📤</span>
           <span>COMPARTIR POR WHATSAPP</span>
         </button>
@@ -1437,8 +1398,8 @@
       btnSenasa.querySelector('span:last-child').className = 'bg-cyan-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
 
       btnCurtain.className = 'w-full py-4 px-5 rounded-2xl bg-purple-950/80 hover:bg-purple-900/90 border-2 border-purple-500/70 text-purple-200 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-lg transition active:scale-[0.98]';
-      btnCurtainTitle.textContent = 'INICIAR COLOCACIÓN DE CORTINA';
-      btnCurtainSub.textContent = 'Detiene estiba para instalar cortina final';
+      btnCurtainTitle.textContent = 'INICIAR COLOCACIÓN E INSP. CORTINA';
+      btnCurtainSub.textContent = 'Detiene estiba para instalar e inspeccionar cortina final';
       btnCurtainSub.className = 'text-xs font-normal text-purple-300/80';
       btnCurtainPill.textContent = 'Iniciar';
       btnCurtainPill.className = 'bg-purple-500 text-slate-950 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
@@ -1501,15 +1462,15 @@
         pill.className = 'px-3 py-1.5 rounded-xl bg-purple-950/90 border border-purple-400/60 flex items-center gap-2';
         pill.querySelector('span:first-child').className = 'w-2.5 h-2.5 rounded-full bg-purple-400 animate-pulse-fast';
         statusText.className = 'text-xs font-extrabold uppercase tracking-wider text-purple-300';
-        statusText.textContent = 'COLOCANDO CORTINA';
+        statusText.textContent = 'COLOC. E INSP. CORTINA';
 
         cardCurtain.className = 'bg-slate-900 border-2 border-purple-400 rounded-2xl p-4 transition-all shadow-lg shadow-purple-950/40';
         badgeCurtain.className = 'text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300';
-        badgeCurtain.textContent = 'Instalando';
+        badgeCurtain.textContent = 'En curso';
 
         btnCurtain.className = 'w-full py-4 px-5 rounded-2xl bg-purple-500 hover:bg-purple-400 border-2 border-purple-200 text-slate-950 font-extrabold text-sm sm:text-base flex items-center justify-between shadow-xl transition active:scale-[0.98]';
-        btnCurtainTitle.textContent = 'FINALIZAR CORTINA (Listo para Cierre)';
-        btnCurtainSub.textContent = 'Detiene el reloj de cortina sin sumar tiempo falso a estiba';
+        btnCurtainTitle.textContent = 'FINALIZAR COLOCACIÓN E INSP. CORTINA';
+        btnCurtainSub.textContent = 'Detiene el reloj de cortina e inspección sin sumar tiempo falso a estiba';
         btnCurtainSub.className = 'text-xs font-semibold text-slate-900/85';
         btnCurtainPill.textContent = 'Finalizar';
         btnCurtainPill.className = 'bg-slate-950 text-purple-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
@@ -1700,22 +1661,22 @@
         activeSession.currentPhase = 'READY_TO_CLOSE';
         activeSession.events.push({
           type: 'RESUME',
-          label: 'Colocación de cortina finalizada — Listo para cierre de puertas',
+          label: 'Colocación e inspección de cortina finalizada — Listo para cierre de puertas',
           timestamp: now,
           durationMs: 0
         });
-        showToast('Cortina finalizada. Presiona Finalizar Carga al cerrar puertas.', '🔒');
+        showToast('Colocación e inspección de cortina finalizada. Presiona Finalizar Carga al cerrar puertas.', '🔒');
       } else {
         commitCurrentPhase(now);
         activeSession.currentPhase = 'CURTAIN';
         activeSession.events.push({
           type: 'CURTAIN_START',
-          label: 'Inicio colocación de cortina',
+          label: 'Inicio colocación e inspección de cortina',
           timestamp: now,
           durationMs: 0,
           closed: false
         });
-        showToast('Cronómetro de Colocación de Cortina iniciado', '🪟');
+        showToast('Cronómetro de Colocación e Inspección de Cortina iniciado', '🪟');
       }
 
       persistActiveSession();
@@ -2144,7 +2105,7 @@
       }
 
       if (rec.hasCurtainPlacement || rec.curtainMs > 0) {
-        lines.push(`• *Colocación de Cortina:* ${formatDuration(rec.curtainMs)} (${rec.curtainPct || 0}%)`);
+        lines.push(`• *Colocación e Insp. de Cortina:* ${formatDuration(rec.curtainMs)} (${rec.curtainPct || 0}%)`);
       }
 
       lines.push(`• *Tiempo Incidencias (${incidents.length}):* ${formatDuration(rec.incidentMs)} (${rec.incidentPct}%)`);
@@ -2213,7 +2174,7 @@
         'Eficiencia Estiba (%)',
         'Ritmo (min/pallet)',
         'Tiempo SENASA (HH:MM:SS)',
-        'Colocación Cortina (HH:MM:SS)',
+        'Colocación e Insp. Cortina (HH:MM:SS)',
         'Tiempo Incidencias (HH:MM:SS)',
         'Detalle Incidencias'
       ];
@@ -2309,7 +2270,7 @@
                 </span>
                 ${(rec.hasSecurityInspection || rec.securityMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-indigo-950 text-indigo-300 border border-indigo-800/60">🛡️ Seg.</span>` : ''}
                 ${(rec.preWaitMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-orange-950 text-orange-300 border border-orange-800/60">⏳ Espera</span>` : ''}
-                ${(rec.hasCurtainPlacement || rec.curtainMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60">🪟 Cortina</span>` : ''}
+                ${(rec.hasCurtainPlacement || rec.curtainMs > 0) ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-purple-950 text-purple-300 border border-purple-800/60">🪟 Coloc. e Insp.</span>` : ''}
               </div>
               <p class="text-xs text-slate-400 mt-1">
                 ${rec.dateStr} (${rec.startClock} - ${rec.endClock}) • ${rec.equipment} • ${rec.pallets} Pallets
@@ -2418,7 +2379,7 @@
           { type: 'PREWAIT_START', label: 'Espera Pre-Estiba — Calibración de sensores', reason: 'Calibración de sensores', timestamp: startTime + securityMs, durationMs: preWaitMs, closed: true },
           { type: 'SENASA_START', label: 'Intervención SENASA #1 (Ing. Roberto Salazar)', timestamp: startTime + securityMs + preWaitMs + 600000, durationMs: senasaMs, closed: true },
           { type: 'INCIDENT_START', label: 'Incidencia #1 — Cambio / reparación de pallet: Pallet #11 con base astillada', reason: 'Cambio / reparación de pallet: Pallet #11 con base astillada', timestamp: startTime + 2400000, durationMs: incidentMs, closed: true },
-          { type: 'CURTAIN_START', label: 'Inicio colocación de cortina', timestamp: now - curtainMs, durationMs: curtainMs, closed: true },
+          { type: 'CURTAIN_START', label: 'Inicio colocación e inspección de cortina', timestamp: now - curtainMs, durationMs: curtainMs, closed: true },
           { type: 'END', label: 'Cierre de puertas y fin de despacho', timestamp: now, durationMs: 0 }
         ]
       };
@@ -2537,7 +2498,7 @@
         ...(hasPreWait ? [{ color: '#F97316', label: `Espera Pre-Estiba (${rec.preWaitPct || 0}%)` }] : []),
         { color: '#10B981', label: `Estiba (${rec.efficiencyPct}%)` },
         ...(rec.hasSensor ? [{ color: '#F59E0B', label: `SENASA (${rec.senasaPct}%)` }] : []),
-        ...(hasCur ? [{ color: '#A855F7', label: `Cortina (${rec.curtainPct || 0}%)` }] : []),
+        ...(hasCur ? [{ color: '#A855F7', label: `Coloc. e Insp. Cortina (${rec.curtainPct || 0}%)` }] : []),
         { color: '#EF4444', label: `Incidencias (${rec.incidentPct}%)` }
       ];
 
@@ -2731,7 +2692,7 @@
         }
         if (hasCur) {
           optCards.push({
-            title: 'COLOCACIÓN CORTINA',
+            title: 'COLOC. E INSP. CORTINA',
             value: formatDuration(rec.curtainMs || 0),
             sub: `${rec.curtainPct || 0}% del tiempo total`,
             barColor: '#A855F7',
@@ -2901,7 +2862,7 @@
         ...(hasPreWait ? [{ label: 'Espera Pre', mins: minPreWait, color: '#F97316' }] : []),
         { label: 'Estiba Neta', mins: minEstiba, color: '#10B981' },
         ...(rec.hasSensor ? [{ label: 'SENASA', mins: minSenasa, color: '#F59E0B' }] : []),
-        ...(hasCur ? [{ label: 'Cortina', mins: minCurtain, color: '#A855F7' }] : []),
+        ...(hasCur ? [{ label: 'Coloc. e Insp.', mins: minCurtain, color: '#A855F7' }] : []),
         { label: 'Incidencias', mins: minIncident, color: '#EF4444' }
       ];
 
@@ -3166,5 +3127,5 @@
       }, 'image/png');
     }
   </script>
-</body>
-</html>
+
+</body></html>

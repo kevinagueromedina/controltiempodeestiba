@@ -37,13 +37,15 @@
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: #0f172a; }
     ::-webkit-scrollbar-thumb { background: #334155; border-radius: 9999px; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
 <body class="bg-slate-950 text-slate-100 font-sans antialiased min-h-[1024px] flex flex-col selection:bg-blue-500 selection:text-white" data-stitch-vh="min-h-[1024px]===min-h-screen">
 
   <!-- BARRA SUPERIOR FIJA -->
-  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 px-4 py-3 shadow-lg">
-    <div class="max-w-3xl mx-auto flex items-center justify-between gap-2">
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur-md border-b border-slate-800 shadow-lg">
+    <div class="max-w-3xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
       <div class="flex items-center gap-2.5">
         <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-md shadow-blue-950/50 border border-blue-400/20 shrink-0">
           <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -63,6 +65,17 @@
         <button id="nav-history-btn" onclick="switchTab(&#39;history&#39;)" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-bold transition-all text-slate-400 hover:text-white flex items-center gap-1.5">
           <span>Historial</span>
           <span id="history-badge" class="bg-slate-800 text-slate-200 px-1.5 py-0.5 rounded-md text-[11px] font-mono">0</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- BARRA DE PESTAÑAS SIMULTÁNEAS (ESTILO NAVEGADOR) -->
+    <div class="bg-slate-950/90 border-t border-slate-800/80">
+      <div class="max-w-3xl mx-auto px-4 py-1.5 flex items-center gap-1.5">
+        <div id="dispatch-tabs-list" class="flex-1 flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5"></div>
+        <button type="button" id="btn-new-dispatch-tab" onclick="openNewTab()" title="Abrir nueva pestaña de carga en simultáneo" class="shrink-0 h-8 px-2.5 rounded-lg bg-slate-800/90 hover:bg-blue-600 text-slate-200 hover:text-white border border-slate-700 hover:border-blue-400 text-xs font-extrabold flex items-center gap-1 transition active:scale-95">
+          <span class="text-base leading-none">+</span>
+          <span class="hidden sm:inline">Nueva Carga</span>
         </button>
       </div>
     </div>
@@ -787,6 +800,8 @@
   <script>
     const STORAGE_KEYS = {
       ACTIVE_SESSION: 'qali_estiba_active_v3',
+      TABS: 'qali_estiba_tabs_v1',
+      ACTIVE_TAB_ID: 'qali_estiba_active_tab_v1',
       HISTORY: 'qali_estiba_history_v1',
       SAVED_OPERATORS: 'qali_estiba_operators_v1',
       SAVED_INSPECTORS: 'qali_estiba_inspectors_v1',
@@ -801,31 +816,298 @@
       operators: ['']
     };
 
+    let dispatchTabs = [];
+    let activeTabId = null;
     let activeSession = null;
     let lastClosedReport = null;
     let timerInterval = null;
     let selectedIncidentReason = '';
     let recordToDeleteId = null;
 
+    function createEmptySetupDraft() {
+      return {
+        container: '',
+        qara: '',
+        pallets: 20,
+        equipment: 'Montacargas',
+        hasSensor: false,
+        hasSecurityInspection: false,
+        hasCurtainPlacement: false,
+        operators: [''],
+        senasaInspector: '',
+        securityAgent1: '',
+        securityAgent2: ''
+      };
+    }
+
+    function createNewTabObject(mode = 'SETUP') {
+      return {
+        tabId: 'TAB-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+        mode,
+        setupDraft: createEmptySetupDraft(),
+        session: null,
+        closedReport: null
+      };
+    }
+
+    function getActiveTab() {
+      return dispatchTabs.find(t => t.tabId === activeTabId) || dispatchTabs[0] || null;
+    }
+
+    function persistAllTabs() {
+      try {
+        localStorage.setItem(STORAGE_KEYS.TABS, JSON.stringify(dispatchTabs));
+        if (activeTabId) {
+          localStorage.setItem(STORAGE_KEYS.ACTIVE_TAB_ID, activeTabId);
+        }
+      } catch (e) {
+        console.error('Error guardando pestañas:', e);
+      }
+    }
+
+    function ensureTimerInterval() {
+      const hasAnyRunning = dispatchTabs.some(t => t.mode === 'RUNNING' && t.session && t.session.status === 'RUNNING');
+      if (hasAnyRunning) {
+        if (!timerInterval) {
+          timerInterval = setInterval(tickTimers, 250);
+        }
+      } else if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+    }
+
+    function syncSetupDraftFromDOM() {
+      const tab = getActiveTab();
+      if (!tab || tab.mode !== 'SETUP') return;
+      tab.setupDraft = {
+        container: document.getElementById('input-container').value || '',
+        qara: document.getElementById('input-qara').value || '',
+        pallets: parseInt(document.getElementById('input-pallets').value || '20', 10) || 20,
+        equipment: setupState.equipment,
+        hasSensor: setupState.hasSensor,
+        hasSecurityInspection: setupState.hasSecurityInspection,
+        hasCurtainPlacement: setupState.hasCurtainPlacement,
+        operators: [...setupState.operators],
+        senasaInspector: document.getElementById('input-senasa-inspector').value || '',
+        securityAgent1: document.getElementById('input-security-agent-1').value || '',
+        securityAgent2: document.getElementById('input-security-agent-2').value || ''
+      };
+    }
+
+    function applySetupDraftToDOM(draft) {
+      const d = draft || createEmptySetupDraft();
+      document.getElementById('input-container').value = d.container || '';
+      validateContainerInput(d.container || '');
+      document.getElementById('input-qara').value = d.qara || '';
+      document.getElementById('input-pallets').value = d.pallets || 20;
+      document.getElementById('input-senasa-inspector').value = d.senasaInspector || '';
+      document.getElementById('input-security-agent-1').value = d.securityAgent1 || '';
+      document.getElementById('input-security-agent-2').value = d.securityAgent2 || '';
+      document.getElementById('chk-security-inspection').checked = !!d.hasSecurityInspection;
+      document.getElementById('chk-curtain-placement').checked = !!d.hasCurtainPlacement;
+      toggleOptionalStages();
+
+      setupState.operators = (Array.isArray(d.operators) && d.operators.length > 0) ? [...d.operators] : [''];
+      renderOperatorInputs();
+      selectEquipment(d.equipment || 'Montacargas');
+      selectSensorProtocol(!!d.hasSensor);
+    }
+
+    function getPhaseDotClass(phase) {
+      if (phase === 'SECURITY') return 'bg-indigo-400';
+      if (phase === 'PRE_LOAD_WAIT') return 'bg-orange-400';
+      if (phase === 'ESTIBA') return 'bg-emerald-400';
+      if (phase === 'SENASA') return 'bg-cyan-400';
+      if (phase === 'CURTAIN') return 'bg-purple-400';
+      if (phase === 'READY_TO_CLOSE') return 'bg-rose-400';
+      if (phase === 'INCIDENT') return 'bg-amber-400';
+      return 'bg-slate-400';
+    }
+
+    function renderTabsBar() {
+      const container = document.getElementById('dispatch-tabs-list');
+      if (!container) return;
+
+      container.innerHTML = dispatchTabs.map(tab => {
+        const isActive = tab.tabId === activeTabId;
+        const canClose = tab.mode !== 'RUNNING' && (dispatchTabs.length > 1 || tab.mode === 'SUMMARY');
+
+        if (tab.mode === 'RUNNING' && tab.session) {
+          const isIncident = tab.session.currentPhase === 'INCIDENT';
+          const dotClass = getPhaseDotClass(tab.session.currentPhase);
+          const totalMs = Math.max(0, Date.now() - tab.session.startTime);
+          const activeClasses = isActive
+            ? (isIncident ? 'bg-amber-950/70 border-amber-400 text-amber-100 shadow-sm' : 'bg-blue-600/25 border-blue-500 text-white shadow-sm')
+            : (isIncident ? 'bg-amber-950/35 border-amber-500/60 text-amber-200 hover:bg-amber-950/60' : 'bg-slate-900 border-slate-800 text-slate-300 hover:text-white hover:border-slate-700');
+
+          return `
+            <div onclick="switchDispatchTab('${tab.tabId}')"
+              class="shrink-0 h-8 px-2.5 rounded-lg border text-xs font-bold flex items-center gap-2 cursor-pointer transition select-none ${activeClasses}">
+              <span class="w-2 h-2 rounded-full ${dotClass} animate-pulse-fast shrink-0"></span>
+              <span class="font-mono font-extrabold tracking-tight">${tab.session.container}</span>
+              ${isIncident ? '<span title="En incidencia / parada" class="text-[11px]">⚠️</span>' : ''}
+              <span id="tab-timer-${tab.tabId}" class="font-mono text-[11px] tabular-nums opacity-85 bg-slate-950/60 px-1.5 py-0.5 rounded">${formatDuration(totalMs)}</span>
+            </div>
+          `;
+        }
+
+        if (tab.mode === 'SUMMARY' && tab.closedReport) {
+          const activeClasses = isActive
+            ? 'bg-emerald-950/60 border-emerald-500 text-emerald-100 shadow-sm'
+            : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700';
+
+          return `
+            <div onclick="switchDispatchTab('${tab.tabId}')"
+              class="shrink-0 h-8 pl-2.5 pr-1.5 rounded-lg border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition select-none ${activeClasses}">
+              <span class="text-emerald-400 text-xs">✓</span>
+              <span class="font-mono font-bold">${tab.closedReport.container}</span>
+              ${canClose ? `<button type="button" onclick="closeDispatchTab('${tab.tabId}', event)" title="Cerrar pestaña" class="w-5 h-5 rounded hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-[11px] ml-0.5">✕</button>` : ''}
+            </div>
+          `;
+        }
+
+        const draftName = (tab.setupDraft && tab.setupDraft.container) ? tab.setupDraft.container : 'Nueva Carga';
+        const activeClasses = isActive
+          ? 'bg-blue-600/25 border-blue-500 text-white shadow-sm'
+          : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-slate-200 hover:border-slate-700';
+
+        return `
+          <div onclick="switchDispatchTab('${tab.tabId}')"
+            class="shrink-0 h-8 pl-2.5 ${canClose ? 'pr-1.5' : 'pr-2.5'} rounded-lg border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition select-none ${activeClasses}">
+            <svg class="w-3.5 h-3.5 opacity-80 shrink-0" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+            </svg>
+            <span class="truncate max-w-[110px]">${draftName}</span>
+            ${canClose ? `<button type="button" onclick="closeDispatchTab('${tab.tabId}', event)" title="Cerrar pestaña" class="w-5 h-5 rounded hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-[11px] ml-0.5">✕</button>` : ''}
+          </div>
+        `;
+      }).join('');
+    }
+
+    function switchDispatchTab(tabId) {
+      const current = getActiveTab();
+      if (current && current.tabId !== tabId && current.mode === 'SETUP') {
+        syncSetupDraftFromDOM();
+      }
+
+      const target = dispatchTabs.find(t => t.tabId === tabId);
+      if (!target) return;
+
+      activeTabId = target.tabId;
+      activeSession = target.session || null;
+      lastClosedReport = target.closedReport || null;
+
+      switchTab('active');
+
+      if (target.mode === 'RUNNING' && target.session) {
+        enterLiveMode();
+      } else if (target.mode === 'SUMMARY' && target.closedReport) {
+        renderSummaryView(target.closedReport);
+      } else {
+        document.getElementById('panel-summary').classList.add('hidden');
+        document.getElementById('panel-live').classList.add('hidden');
+        document.getElementById('panel-setup').classList.remove('hidden');
+        applySetupDraftToDOM(target.setupDraft);
+      }
+
+      persistAllTabs();
+      renderTabsBar();
+      ensureTimerInterval();
+    }
+
+    function openNewTab() {
+      syncSetupDraftFromDOM();
+      const newTab = createNewTabObject('SETUP');
+      dispatchTabs.push(newTab);
+      switchDispatchTab(newTab.tabId);
+      showToast('Nueva pestaña de carga abierta', '➕');
+    }
+
+    function closeDispatchTab(tabId, event) {
+      if (event) event.stopPropagation();
+      const idx = dispatchTabs.findIndex(t => t.tabId === tabId);
+      if (idx === -1) return;
+
+      const tab = dispatchTabs[idx];
+      if (tab.mode === 'RUNNING') {
+        showToast('Finaliza el contenedor antes de cerrar su pestaña', '⚠️');
+        return;
+      }
+
+      if (dispatchTabs.length === 1) {
+        tab.mode = 'SETUP';
+        tab.session = null;
+        tab.closedReport = null;
+        tab.setupDraft = createEmptySetupDraft();
+        switchDispatchTab(tab.tabId);
+        return;
+      }
+
+      dispatchTabs.splice(idx, 1);
+      if (activeTabId === tabId) {
+        const nextTab = dispatchTabs[Math.min(idx, dispatchTabs.length - 1)];
+        switchDispatchTab(nextTab.tabId);
+      } else {
+        persistAllTabs();
+        renderTabsBar();
+      }
+    }
+
     window.onload = function () {
       renderOperatorInputs();
       loadAutocompleteLists();
       updateHistoryBadge();
 
+      try {
+        const savedTabsRaw = localStorage.getItem(STORAGE_KEYS.TABS);
+        if (savedTabsRaw) {
+          const parsedTabs = JSON.parse(savedTabsRaw);
+          if (Array.isArray(parsedTabs) && parsedTabs.length > 0) {
+            dispatchTabs = parsedTabs.map(t => {
+              if (t.session) {
+                t.session.hasSecurityInspection = !!t.session.hasSecurityInspection;
+                t.session.hasCurtainPlacement = !!t.session.hasCurtainPlacement;
+                t.session.securityAccumulatedMs = t.session.securityAccumulatedMs || 0;
+                t.session.preWaitAccumulatedMs = t.session.preWaitAccumulatedMs || 0;
+                t.session.curtainAccumulatedMs = t.session.curtainAccumulatedMs || 0;
+                t.session.securityAgent = t.session.securityAgent || '';
+                t.session.previousPhaseBeforeIncident = t.session.previousPhaseBeforeIncident || 'ESTIBA';
+              }
+              return t;
+            });
+            const savedActiveId = localStorage.getItem(STORAGE_KEYS.ACTIVE_TAB_ID);
+            const initialTab = dispatchTabs.find(t => t.tabId === savedActiveId) || dispatchTabs[0];
+            switchDispatchTab(initialTab.tabId);
+            const runningCount = dispatchTabs.filter(t => t.mode === 'RUNNING').length;
+            if (runningCount > 0) {
+              showToast(`${runningCount} despacho${runningCount > 1 ? 's' : ''} en curso recuperado${runningCount > 1 ? 's' : ''}`, '🔄');
+            }
+            return;
+          }
+        }
+      } catch (e) {
+        console.error('Error recuperando pestañas:', e);
+      }
+
+      // Migración automática si existía una sesión única previa
       const savedActive = localStorage.getItem(STORAGE_KEYS.ACTIVE_SESSION) || localStorage.getItem('qali_estiba_active_v2') || localStorage.getItem('qali_estiba_active_v1');
       if (savedActive) {
         try {
-          activeSession = JSON.parse(savedActive);
-          if (activeSession && activeSession.status === 'RUNNING') {
-            activeSession.hasSecurityInspection = !!activeSession.hasSecurityInspection;
-            activeSession.hasCurtainPlacement = !!activeSession.hasCurtainPlacement;
-            activeSession.securityAccumulatedMs = activeSession.securityAccumulatedMs || 0;
-            activeSession.preWaitAccumulatedMs = activeSession.preWaitAccumulatedMs || 0;
-            activeSession.curtainAccumulatedMs = activeSession.curtainAccumulatedMs || 0;
-            activeSession.securityAgent = activeSession.securityAgent || '';
-            activeSession.previousPhaseBeforeIncident = activeSession.previousPhaseBeforeIncident || 'ESTIBA';
+          const legacySession = JSON.parse(savedActive);
+          if (legacySession && legacySession.status === 'RUNNING') {
+            legacySession.hasSecurityInspection = !!legacySession.hasSecurityInspection;
+            legacySession.hasCurtainPlacement = !!legacySession.hasCurtainPlacement;
+            legacySession.securityAccumulatedMs = legacySession.securityAccumulatedMs || 0;
+            legacySession.preWaitAccumulatedMs = legacySession.preWaitAccumulatedMs || 0;
+            legacySession.curtainAccumulatedMs = legacySession.curtainAccumulatedMs || 0;
+            legacySession.securityAgent = legacySession.securityAgent || '';
+            legacySession.previousPhaseBeforeIncident = legacySession.previousPhaseBeforeIncident || 'ESTIBA';
 
-            enterLiveMode();
+            const migratedTab = createNewTabObject('RUNNING');
+            migratedTab.session = legacySession;
+            dispatchTabs = [migratedTab];
+            switchDispatchTab(migratedTab.tabId);
             showToast('Despacho en curso recuperado automáticamente', '🔄');
             return;
           }
@@ -833,6 +1115,10 @@
           console.error('Error recuperando sesión:', e);
         }
       }
+
+      const initialTab = createNewTabObject('SETUP');
+      dispatchTabs = [initialTab];
+      switchDispatchTab(initialTab.tabId);
     };
 
     function formatDuration(ms) {
@@ -1203,7 +1489,15 @@
         events: initialEvents
       };
 
+      const currentTab = getActiveTab();
+      if (currentTab) {
+        currentTab.mode = 'RUNNING';
+        currentTab.session = activeSession;
+        currentTab.closedReport = null;
+      }
+
       persistActiveSession();
+      renderTabsBar();
       enterLiveMode();
       showToast(
         startWithSecurity
@@ -1214,6 +1508,12 @@
     }
 
     function persistActiveSession() {
+      const currentTab = getActiveTab();
+      if (currentTab && currentTab.mode === 'RUNNING') {
+        currentTab.session = activeSession;
+      }
+      persistAllTabs();
+
       if (activeSession) {
         localStorage.setItem(STORAGE_KEYS.ACTIVE_SESSION, JSON.stringify(activeSession));
       } else {
@@ -1276,15 +1576,25 @@
       updateLivePhaseUI();
       renderLiveTimeline();
 
-      if (timerInterval) clearInterval(timerInterval);
       tickTimers();
-      timerInterval = setInterval(tickTimers, 250);
+      ensureTimerInterval();
     }
 
     function tickTimers() {
+      const now = Date.now();
+
+      // Actualizar mini-cronómetros de todas las pestañas activas en la barra superior
+      dispatchTabs.forEach(tab => {
+        if (tab.mode === 'RUNNING' && tab.session && tab.session.status === 'RUNNING') {
+          const el = document.getElementById(`tab-timer-${tab.tabId}`);
+          if (el) {
+            el.textContent = formatDuration(now - tab.session.startTime);
+          }
+        }
+      });
+
       if (!activeSession || activeSession.status !== 'RUNNING') return;
 
-      const now = Date.now();
       const totalElapsed = now - activeSession.startTime;
       const currentSegmentElapsed = now - activeSession.lastPhaseChangeTime;
 
@@ -1499,6 +1809,7 @@
         btnIncidentPill.textContent = 'Reanudar';
         btnIncidentPill.className = 'bg-slate-950 text-amber-300 font-extrabold text-xs px-2.5 py-1 rounded-lg uppercase';
       }
+      renderTabsBar();
     }
 
     function commitCurrentPhase(now) {
@@ -1872,8 +2183,6 @@
       const now = Date.now();
       commitCurrentPhase(now);
 
-      if (timerInterval) clearInterval(timerInterval);
-
       const totalMs = now - activeSession.startTime;
       const securityMs = activeSession.securityAccumulatedMs || 0;
       const preWaitMs = activeSession.preWaitAccumulatedMs || 0;
@@ -1934,7 +2243,17 @@
       saveRecordToHistory(closedRecord);
       lastClosedReport = closedRecord;
       activeSession = null;
+
+      const currentTab = getActiveTab();
+      if (currentTab) {
+        currentTab.mode = 'SUMMARY';
+        currentTab.session = null;
+        currentTab.closedReport = closedRecord;
+      }
+
       persistActiveSession();
+      renderTabsBar();
+      ensureTimerInterval();
 
       renderSummaryView(closedRecord);
       showToast('Despacho finalizado y guardado en historial', '🔒');
@@ -2042,25 +2361,24 @@
     }
 
     function resetForNewDispatch() {
-      document.getElementById('input-container').value = '';
-      validateContainerInput('');
-      document.getElementById('input-qara').value = '';
-      document.getElementById('input-pallets').value = '20';
-      document.getElementById('input-senasa-inspector').value = '';
-      document.getElementById('input-security-agent-1').value = '';
-      document.getElementById('input-security-agent-2').value = '';
-      document.getElementById('chk-security-inspection').checked = false;
-      document.getElementById('chk-curtain-placement').checked = false;
-      toggleOptionalStages();
+      const currentTab = getActiveTab();
+      if (currentTab) {
+        currentTab.mode = 'SETUP';
+        currentTab.session = null;
+        currentTab.closedReport = null;
+        currentTab.setupDraft = createEmptySetupDraft();
+      }
+      activeSession = null;
+      lastClosedReport = null;
 
-      setupState.operators = [''];
-      renderOperatorInputs();
-      selectEquipment('Montacargas');
-      selectSensorProtocol(false);
+      applySetupDraftToDOM(createEmptySetupDraft());
 
       document.getElementById('panel-summary').classList.add('hidden');
       document.getElementById('panel-live').classList.add('hidden');
       document.getElementById('panel-setup').classList.remove('hidden');
+
+      persistAllTabs();
+      renderTabsBar();
     }
 
     function buildWhatsAppText(rec) {
@@ -2386,6 +2704,16 @@
 
       saveRecordToHistory(demoRecord);
       lastClosedReport = demoRecord;
+
+      const currentTab = getActiveTab();
+      if (currentTab) {
+        currentTab.mode = 'SUMMARY';
+        currentTab.session = null;
+        currentTab.closedReport = demoRecord;
+      }
+      persistAllTabs();
+      renderTabsBar();
+
       renderSummaryView(demoRecord);
       showToast('Ejemplo con Espera Pre-Estiba generado', '⚡');
     }
